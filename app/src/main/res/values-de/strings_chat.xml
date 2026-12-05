@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chat texts, taken from the web client (STR) so both read the same. -->
+<resources>
+    <string name="chat_thinking">Denkt…</string>
+    <string name="chat_reasoning">Reasoning</string>
+    <string name="chat_thought_for">%1$s %2$s nachgedacht</string>
+    <string name="chat_sec_one">Sekunde</string>
+    <string name="chat_sec_many">Sekunden</string>
+    <string name="chat_min_one">Minute</string>
+    <string name="chat_min_many">Minuten</string>
+    <string name="run_ran_one">1 Befehl ausgeführt</string>
+    <string name="run_ran_many">%1$s Befehle ausgeführt</string>
+    <string name="run_read_one">%1$s gelesen</string>
+    <string name="run_read_many">%1$s Dateien gelesen</string>
+    <string name="run_edit_one">%1$s bearbeitet</string>
+    <string name="run_edit_many">%1$s Dateien bearbeitet</string>
+    <string name="run_sent_one">%1$s gesendet</string>
+    <string name="run_sent_many">%1$s Dateien gesendet</string>
+    <string name="tool_command">Befehl</string>
+    <string name="tool_output">Ausgabe</string>
+    <string name="tool_no_output">keine Ausgabe</string>
+    <string name="tool_image">Bild</string>
+    <string name="tool_generic">Werkzeug</string>
+    <string name="tok_tip">Tokens der Runde: ↑ Prompt gelesen, ↓ erzeugt, R aus dem Cache</string>
+    <string name="readout_prefilling">prefilling</string>
+    <string name="bg_wait_row">Wartet auf Aufgabe #%1$s (max. %2$s s)</string>
+    <string name="bg_log_row">Ausgabe von Aufgabe #%1$s gelesen</string>
+    <string name="bg_list_row">Hintergrundaufgaben abgefragt</string>
+    <string name="bg_kill_row">Aufgabe #%1$s gestoppt</string>
+    <string name="stats_title">Antwort-Statistik</string>
+    <string name="copy">Kopieren</string>
+    <string name="copied">Kopiert</string>
+    <string name="go_down">Zum Ende</string>
+    <string name="empty_chat">Unten schreiben, um zu beginnen.</string>
+    <string name="no_project_body">Kein Projekt geöffnet. Wähle am PC einen Ordner.</string>
+    <string name="ask_asking">pi fragt</string>
+    <string name="ask_answered">beantwortet</string>
+    <string name="ask_expired">ohne Antwort geschlossen</string>
+    <string name="file_gone">Nicht mehr auf der Festplatte</string>
+    <string name="close">Schließen</string>
+</resources>

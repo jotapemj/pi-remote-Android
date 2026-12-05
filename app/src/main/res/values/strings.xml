@@ -40,5 +40,4 @@
     <string name="rejected_body">The bridge no longer accepts this token. Log in again.</string>
     <string name="log_out">Log out</string>
     <string name="more">More options</string>
-    <string name="home_placeholder">%1$d items in this session. The chat view comes next.</string>
 </resources>

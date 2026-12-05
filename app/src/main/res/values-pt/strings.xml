@@ -39,5 +39,4 @@
     <string name="rejected_body">A ponte já não aceita este token. Inicia sessão de novo.</string>
     <string name="log_out">Terminar sessão</string>
     <string name="more">Mais opções</string>
-    <string name="home_placeholder">%1$d elementos nesta sessão. A vista do chat chega a seguir.</string>
 </resources>

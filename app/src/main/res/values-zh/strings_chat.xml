@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chat texts, taken from the web client (STR) so both read the same. -->
+<resources>
+    <string name="chat_thinking">思考中…</string>
+    <string name="chat_reasoning">推理</string>
+    <string name="chat_thought_for">思考了 %1$s %2$s</string>
+    <string name="chat_sec_one">秒</string>
+    <string name="chat_sec_many">秒</string>
+    <string name="chat_min_one">分钟</string>
+    <string name="chat_min_many">分钟</string>
+    <string name="run_ran_one">执行了 1 条命令</string>
+    <string name="run_ran_many">执行了 %1$s 条命令</string>
+    <string name="run_read_one">读取了 %1$s</string>
+    <string name="run_read_many">读取了 %1$s 个文件</string>
+    <string name="run_edit_one">编辑了 %1$s</string>
+    <string name="run_edit_many">编辑了 %1$s 个文件</string>
+    <string name="run_sent_one">发送了 %1$s</string>
+    <string name="run_sent_many">发送了 %1$s 个文件</string>
+    <string name="tool_command">命令</string>
+    <string name="tool_output">输出</string>
+    <string name="tool_no_output">无输出</string>
+    <string name="tool_image">图片</string>
+    <string name="tool_generic">工具</string>
+    <string name="tok_tip">本轮 token：↑ 读入提示词，↓ 生成，R 来自缓存</string>
+    <string name="readout_prefilling">prefilling</string>
+    <string name="bg_wait_row">等待任务 #%1$s（最多 %2$s 秒）</string>
+    <string name="bg_log_row">已读取任务 #%1$s 的输出</string>
+    <string name="bg_list_row">已查看后台任务</string>
+    <string name="bg_kill_row">已停止任务 #%1$s</string>
+    <string name="stats_title">回答统计</string>
+    <string name="copy">复制</string>
+    <string name="copied">已复制</string>
+    <string name="go_down">到底部</string>
+    <string name="empty_chat">在下方输入以开始。</string>
+    <string name="no_project_body">没有打开的项目。请在电脑上选择一个文件夹。</string>
+    <string name="ask_asking">pi 询问</string>
+    <string name="ask_answered">已回答</string>
+    <string name="ask_expired">未回答，已关闭</string>
+    <string name="file_gone">已不在磁盘上</string>
+    <string name="close">关闭</string>
+</resources>

@@ -2,6 +2,10 @@ package com.jotapeveloper.piremote
 
 import android.app.Application
 import android.os.Build
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.crossfade
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -35,6 +39,13 @@ class PiApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        // images ride the bridge's own client (same user agent and timeouts)
+        SingletonImageLoader.setSafe { ctx ->
+            ImageLoader.Builder(ctx)
+                .components { add(OkHttpNetworkFetcherFactory(callFactory = { container.http })) }
+                .crossfade(180)
+                .build()
+        }
         container.credentials.current.value?.let { container.link.start(it.address, it.token) }
 
         // back in front: check the socket at once (it may have died silently)

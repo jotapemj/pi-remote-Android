@@ -25,4 +25,6 @@ dependencyResolutionManagement {
 rootProject.name = "pi remote"
 include(":app")
 include(":core:protocol")
+include(":core:markdown")
+include(":core:logic")
  

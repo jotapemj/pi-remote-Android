@@ -1,0 +1,682 @@
+package com.jotapeveloper.piremote.ui.chat
+
+import android.icu.text.DateFormat
+import android.icu.text.DisplayContext
+import android.icu.text.RelativeDateTimeFormatter
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.jotapeveloper.piremote.R
+import com.jotapeveloper.piremote.logic.LabelPart
+import com.jotapeveloper.piremote.logic.Notes
+import com.jotapeveloper.piremote.logic.RunLabel
+import com.jotapeveloper.piremote.logic.Tool
+import com.jotapeveloper.piremote.logic.ToolKind
+import com.jotapeveloper.piremote.logic.baseName
+import com.jotapeveloper.piremote.logic.gist
+import com.jotapeveloper.piremote.logic.kTokens
+import com.jotapeveloper.piremote.logic.runLabel
+import com.jotapeveloper.piremote.logic.thinkSecs
+import com.jotapeveloper.piremote.logic.thoughtDuration
+import com.jotapeveloper.piremote.logic.visibleText
+import com.jotapeveloper.piremote.markdown.Markdown
+import com.jotapeveloper.piremote.protocol.Item
+import com.jotapeveloper.piremote.protocol.arr
+import com.jotapeveloper.piremote.protocol.bool
+import com.jotapeveloper.piremote.protocol.long
+import com.jotapeveloper.piremote.protocol.obj
+import com.jotapeveloper.piremote.protocol.str
+import com.jotapeveloper.piremote.ui.theme.MonoData
+import com.jotapeveloper.piremote.ui.theme.Pi
+import kotlinx.serialization.json.JsonPrimitive
+import java.util.Calendar
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.sin
+
+private val Mono12 = MonoData.copy(fontSize = 12.sp, lineHeight = 18.sp)
+private val Prose13 @Composable get() = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.5.sp)
+
+/** Two-letter language the bridge notes and status words are keyed by. */
+@Composable
+fun appLang(): String = LocalConfiguration.current.locales[0].language
+
+private fun String.capFirst(locale: Locale) = replaceFirstChar { it.titlecase(locale) }
+
+// --- user
+
+@Composable
+fun UserBubble(item: Item) {
+    val c = Pi.colors
+    var folded by rememberSaveable(item.id) { mutableStateOf(false) }
+    var foldable by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+        Column(
+            Modifier.widthIn(max = (LocalConfiguration.current.screenWidthDp * 0.8f).dp)
+                .clip(RoundedCornerShape(18.dp)).background(c.raise)
+                .border(1.dp, c.rule, RoundedCornerShape(18.dp))
+                .padding(horizontal = 17.dp, vertical = 13.dp),
+        ) {
+            val macro = item.data.str("macro")
+            if (macro != null) {
+                Text("/$macro", style = MonoData.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = c.amber)
+                return@Column
+            }
+            if (item.data.bool("steer")) {
+                Text("STEER", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.9.sp),
+                    fontWeight = FontWeight.Bold, color = c.amber, modifier = Modifier.padding(bottom = 5.dp))
+            }
+            val ims = remember(item.data) { item.data.arr("images").rasterImages() }
+            val fls = remember(item.data) { item.data.arr("files").sentFiles() }
+            MediaStrip(ims, fls, gap = 6.dp, radius = 10.dp,
+                modifier = if (item.text.isNotEmpty()) Modifier.padding(bottom = 6.dp) else Modifier)
+            if (item.text.isNotEmpty()) {
+                Text(
+                    item.text, style = MaterialTheme.typography.bodyMedium, color = c.youInk,
+                    maxLines = if (folded) 3 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { if (!folded && it.lineCount > 6) foldable = true },
+                )
+            }
+            // long messages fold with a chevron; unfolded by default (web: markFoldable)
+            if (foldable) {
+                Box(Modifier.align(Alignment.End).padding(top = 4.dp).pressable { folded = !folded }) {
+                    Chevron(open = !folded, tint = c.faint, size = 18.dp)
+                }
+            }
+        }
+    }
+}
+
+// --- assistant
+
+@Composable
+fun AssistantText(item: Item, actions: Boolean) {
+    val text = visibleText(item.text, item.streaming)
+    val blocks = remember(text, item.streaming) { Markdown.parse(text, item.streaming) }
+    Column {
+        MarkdownBlocks(blocks)
+        if (actions) ReplyActions(item, text)
+    }
+}
+
+/** Copy and the turn's token line, once, under the final reply (web: placeActions). */
+@Composable
+private fun ReplyActions(item: Item, text: String) {
+    val c = Pi.colors
+    Row(Modifier.padding(top = 4.dp).height(32.dp), verticalAlignment = Alignment.CenterVertically) {
+        CopyButton(text, Modifier.padding(end = 2.dp), framed = false)
+        val turn = item.data.obj("stats")?.obj("turn")
+        val input = turn?.long("input") ?: 0
+        val output = turn?.long("output") ?: 0
+        if (input > 0 || output > 0) {
+            val cache = turn?.long("cacheRead") ?: 0
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(color = c.dim)) { append("↑") }; append(kTokens(input)); append("  ")
+                    withStyle(SpanStyle(color = c.dim)) { append("↓") }; append(kTokens(output))
+                    if (cache > 0) { append("  "); withStyle(SpanStyle(color = c.dim)) { append("R") }; append(kTokens(cache)) }
+                },
+                style = MonoData.copy(fontSize = 12.sp), color = c.faint, modifier = Modifier.padding(start = 6.dp),
+            )
+        }
+    }
+}
+
+// --- thinking
+
+@Composable
+private fun thoughtLabel(item: Item): String = when {
+    item.streaming -> stringResource(R.string.chat_thinking)
+    item.thinkSecs != null -> {
+        val d = thoughtDuration(item.thinkSecs!!)
+        val unit = stringResource(
+            when {
+                d.minutes && d.n == 1 -> R.string.chat_min_one
+                d.minutes -> R.string.chat_min_many
+                d.n == 1 -> R.string.chat_sec_one
+                else -> R.string.chat_sec_many
+            },
+        )
+        stringResource(R.string.chat_thought_for, d.n.toString(), unit)
+    }
+    else -> stringResource(R.string.chat_reasoning)
+}
+
+/** Reasoning, folded. Alone: icon and a rule on the left; inside a run: a light line (web: .think). */
+@Composable
+fun ThinkingRow(item: Item, inRun: Boolean) {
+    val c = Pi.colors
+    var open by rememberSaveable(item.id) { mutableStateOf(false) }
+    val label = thoughtLabel(item)
+    Column(
+        if (inRun) Modifier else Modifier.drawBehind {
+            drawRect(c.rule, size = size.copy(width = 2.dp.toPx()))
+        }.padding(start = 11.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().pressable { open = !open }.padding(vertical = if (inRun) 7.dp else 5.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            if (!inRun) Icon(
+                painterResource(if (item.streaming) R.drawable.ic_think_o else R.drawable.ic_think), null,
+                Modifier.size(15.dp), tint = c.dim,
+            )
+            val style = if (inRun) Prose13 else MonoData.copy(fontSize = 12.sp, letterSpacing = 0.24.sp)
+            Text(
+                label, Modifier.weight(1f, fill = !inRun),
+                style = if (item.streaming) style.copy(brush = shineBrush(c.dim, c.ink)) else style,
+                color = c.dim, fontWeight = if (inRun) null else FontWeight.Medium,
+            )
+            Chevron(open, c.dim)
+        }
+        AnimatedVisibility(open, enter = expandVertically(tween(280, easing = PiEase)) + fadeIn(),
+            exit = shrinkVertically(tween(280, easing = PiEase)) + fadeOut()) {
+            val blocks = remember(item.text, item.streaming) { Markdown.parse(item.text, item.streaming) }
+            MarkdownBlocks(
+                blocks, Modifier.padding(start = if (inRun) 0.dp else 2.dp, bottom = 8.dp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 20.sp, fontStyle = FontStyle.Italic),
+                color = c.dim,
+            )
+        }
+    }
+}
+
+// --- tools
+
+/** "read x.py" / "edited y.kt" with the file in mono; the rest: name | argument. */
+@Composable
+private fun toolTitle(t: Tool, bg: String?): AnnotatedString {
+    val c = Pi.colors
+    val locale = LocalConfiguration.current.locales[0]
+    val path = t.path
+    if ((t.kind == ToolKind.READ || t.kind == ToolKind.EDIT) && path != null) {
+        val tpl = stringResource(if (t.kind == ToolKind.READ) R.string.run_read_one else R.string.run_edit_one)
+        return withFile(tpl, baseName(path), c.ink).let { if (tpl.startsWith("%1")) it else it.cap(locale) }
+    }
+    if (bg != null) return AnnotatedString(bg)
+    val name = t.name.ifEmpty { stringResource(R.string.tool_generic) }
+    val g = toolArg(t)
+    return buildAnnotatedString {
+        append(name)
+        if (g.isNotEmpty()) {
+            withStyle(SpanStyle(color = c.faint)) { append(" | ") }
+            withStyle(SpanStyle(fontFamily = MonoData.fontFamily, fontSize = 12.sp)) {
+                append(if (g.length > 88) g.take(87) + "…" else g)
+            }
+        }
+    }
+}
+
+private fun toolArg(t: Tool): String =
+    if (t.diffLines != null) t.path.orEmpty() else gist(t.args).replace(Regex("\\s+"), " ")
+
+private fun AnnotatedString.cap(locale: Locale): AnnotatedString =
+    if (isEmpty()) this else buildAnnotatedString {
+        append(this@cap.subSequence(0, 1).text.uppercase(locale))
+        append(this@cap.subSequence(1, this@cap.length))
+    }
+
+/** Template with one %1$s: the file goes in mono, the verb stays prose. */
+private fun withFile(tpl: String, file: String, ink: Color): AnnotatedString = buildAnnotatedString {
+    val at = tpl.indexOf("%1\$s")
+    if (at < 0) { append(tpl); return@buildAnnotatedString }
+    append(tpl.substring(0, at))
+    withStyle(SpanStyle(fontFamily = MonoData.fontFamily, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = ink.copy(alpha = 0.8f))) {
+        append(file)
+    }
+    append(tpl.substring(at + 4))
+}
+
+/** Sentence for background-task queries instead of their JSON (web: bgToolLabel). */
+@Composable
+private fun bgLabel(t: Tool): String? {
+    val a = t.args
+    val id = a?.get("id")?.let { (it as? JsonPrimitive)?.content }.orEmpty()
+    return when (t.name) {
+        "send_file" -> t.sentNames.let { n ->
+            if (n.size == 1) stringResource(R.string.run_sent_one, n[0])
+            else stringResource(R.string.run_sent_many, n.size.toString())
+        }
+        "bg_wait" -> stringResource(R.string.bg_wait_row, id, minOf(30, a?.long("seconds")?.takeIf { it > 0 } ?: 30).toString())
+        "bg_log" -> stringResource(R.string.bg_log_row, id)
+        "bg_list" -> stringResource(R.string.bg_list_row)
+        "bg_kill" -> stringResource(R.string.bg_kill_row, id)
+        else -> null
+    }
+}
+
+@Composable
+private fun Tally(added: Long, removed: Long) {
+    val c = Pi.colors
+    Text(
+        buildAnnotatedString {
+            withStyle(SpanStyle(color = c.add)) { append("+$added") }
+            append(" ")
+            withStyle(SpanStyle(color = c.del)) { append("-$removed") }
+        },
+        style = MonoData.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+    )
+}
+
+/** Command, output or diff of a tool (web: .tbody with .ccmd/.cout/.diff). */
+@Composable
+private fun ToolBody(t: Tool, bg: String?, images: Boolean = false) {
+    val c = Pi.colors
+    val done = t.status != "running"
+    val diff = t.diffLines
+    val full = if (diff != null || bg != null) "" else gist(t.args)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(c.box)) {
+        if (full.isNotEmpty()) {
+            Section(R.string.tool_command) { Pre(full) }
+        }
+        when {
+            diff != null -> {
+                if (full.isNotEmpty()) Divider()
+                DiffView(diff)
+            }
+            done -> {
+                if (full.isNotEmpty()) Divider()
+                Section(R.string.tool_output) {
+                    if (t.output.isBlank()) Pre(stringResource(R.string.tool_no_output), c.faint, italic = true)
+                    else Pre(t.output)
+                }
+            }
+        }
+        // in a run they show outside the fold instead (web: .gbody .cout.timgs hidden)
+        val ims = if (images) t.images.rasterImages() else emptyList()
+        if (ims.isNotEmpty()) {
+            Divider()
+            Section(R.string.tool_image, R.drawable.ic_image) {
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
+                    Modifier.padding(start = 11.dp, end = 11.dp, top = 4.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) { for (im in ims) ToolImage(im) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Divider() = Box(Modifier.fillMaxWidth().height(1.dp).background(Pi.colors.rule))
+
+@Composable
+private fun Section(title: Int, icon: Int = R.drawable.ic_terminal, content: @Composable () -> Unit) {
+    val c = Pi.colors
+    Column {
+        Row(Modifier.padding(start = 11.dp, top = 7.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(icon), null, Modifier.size(13.dp), tint = c.faint)
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(title).uppercase(), style = MonoData.copy(fontSize = 10.sp, letterSpacing = 1.sp),
+                fontWeight = FontWeight.SemiBold, color = c.faint)
+        }
+        content()
+    }
+}
+
+@Composable
+private fun Pre(text: String, color: Color = Pi.colors.boxInk, italic: Boolean = false) {
+    Text(
+        text, style = Mono12.copy(fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal), color = color,
+        modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp).verticalScroll(rememberScrollState())
+            .padding(start = 11.dp, end = 11.dp, top = 2.dp, bottom = 10.dp),
+    )
+}
+
+@Composable
+private fun DiffView(lines: List<String>) {
+    val c = Pi.colors
+    Column(Modifier.fillMaxWidth().heightIn(max = 340.dp).verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
+        for (l in lines) {
+            val (fg, bg) = when (l.firstOrNull()) {
+                '+' -> c.add to c.mintWash
+                '-' -> c.del to c.coralWash
+                '@' -> c.faint to Color.Transparent
+                else -> c.boxInk to Color.Transparent
+            }
+            Text(l, style = Mono12.copy(lineHeight = 18.6.sp), color = fg,
+                modifier = Modifier.fillMaxWidth().background(bg).padding(horizontal = 11.dp, vertical = 1.dp))
+        }
+    }
+}
+
+/** A step inside an open run: a light line, the body in a soft box (web: .gbody .tool). */
+@Composable
+fun ToolStep(item: Item) {
+    val c = Pi.colors
+    val t = Tool(item)
+    val bg = bgLabel(t)
+    var open by rememberSaveable(item.id) { mutableStateOf(false) }
+    Column {
+        Row(
+            Modifier.fillMaxWidth().pressable { open = !open }.padding(vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(toolTitle(t, bg), Modifier.weight(1f), style = Prose13, color = if (open) c.ink else c.dim,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (t.added != null) Tally(t.added!!, t.removed ?: 0)
+            Chevron(open, c.dim)
+        }
+        AnimatedVisibility(open, enter = expandVertically(tween(200, easing = PiEase)) + fadeIn(),
+            exit = shrinkVertically(tween(200, easing = PiEase)) + fadeOut()) {
+            Box(Modifier.padding(top = 2.dp, bottom = 8.dp)) { ToolBody(t, bg) }
+        }
+    }
+}
+
+/** A tool outside a run (the user's own /bash): a card, open while it runs (web: .tool). */
+@Composable
+fun ToolCard(item: Item) {
+    val c = Pi.colors
+    val t = Tool(item)
+    val bg = bgLabel(t)
+    var open by rememberSaveable(item.id) { mutableStateOf<Boolean?>(null) }
+    val shown = open ?: (t.status == "running")
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.box).border(1.dp, c.rule, RoundedCornerShape(12.dp))) {
+        Row(
+            Modifier.fillMaxWidth().background(c.head).pressable { open = !shown }.padding(horizontal = 11.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            StatusDot(t.status)
+            Icon(painterResource(toolIcon(t.kind)), null, Modifier.size(15.dp), tint = c.headInk)
+            Text(toolTitle(t, bg), Modifier.weight(1f), style = Mono12.copy(fontWeight = FontWeight.Medium), color = c.headInk,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (t.added != null) Tally(t.added!!, t.removed ?: 0)
+        }
+        AnimatedVisibility(shown) { ToolBody(t, bg, images = true) }
+    }
+}
+
+/** Background task row (bg_run / bg_watch). Its sheet comes with background tasks. */
+@Composable
+fun BackgroundRow(item: Item) {
+    val c = Pi.colors
+    val t = Tool(item)
+    val label = t.args?.let { it.str("label") ?: it.str("command") }.orEmpty()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(vertical = 4.dp)) {
+        Icon(painterResource(R.drawable.ic_terminal), null, Modifier.size(15.dp), tint = c.dim)
+        Text("#${t.bgTask ?: ""} $label", style = Prose13, color = c.dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+// --- runs
+
+@Composable
+private fun labelText(l: RunLabel): AnnotatedString {
+    val c = Pi.colors
+    val locale = LocalConfiguration.current.locales[0]
+    val parts = l.parts.map { p ->
+        when (p) {
+            is LabelPart.Thought -> AnnotatedString(stringResource(R.string.chat_thought_for, p.n.toString(), if (p.minutes) "min" else "s"))
+            is LabelPart.Ran -> AnnotatedString(
+                if (p.count == 1) stringResource(R.string.run_ran_one) else stringResource(R.string.run_ran_many, p.count.toString()),
+            )
+            is LabelPart.Read -> filePart(p.one, p.count, R.string.run_read_one, R.string.run_read_many, c.ink)
+            is LabelPart.Edited -> filePart(p.one, p.count, R.string.run_edit_one, R.string.run_edit_many, c.ink)
+            is LabelPart.Sent -> filePart(p.one, p.count, R.string.run_sent_one, R.string.run_sent_many, c.ink)
+            LabelPart.Reasoning -> AnnotatedString(stringResource(R.string.chat_reasoning))
+        }
+    }
+    if (parts.isEmpty()) return AnnotatedString("")
+    val joined = buildAnnotatedString {
+        parts.forEachIndexed { i, p -> if (i > 0) append(", "); append(p) }
+    }
+    // a label starting with a file name keeps its case
+    val first = l.parts.first()
+    val fileFirst = first is LabelPart.Read && first.one != null && stringResource(R.string.run_read_one).startsWith("%1") ||
+        first is LabelPart.Edited && first.one != null && stringResource(R.string.run_edit_one).startsWith("%1")
+    return if (fileFirst) joined else joined.cap(locale)
+}
+
+@Composable
+private fun filePart(one: String?, count: Int, oneRes: Int, manyRes: Int, ink: Color): AnnotatedString =
+    if (one != null) withFile(stringResource(oneRes), one, ink)
+    else AnnotatedString(stringResource(manyRes, count.toString()))
+
+/** What the run does now: its last step on one line (web: stepNow). */
+@Composable
+private fun StepNow(it: Item) {
+    val c = Pi.colors
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val style = Prose13.copy(fontSize = 11.sp, lineHeight = 14.sp)
+        if (it.kind == "thinking") {
+            Icon(painterResource(if (it.streaming) R.drawable.ic_think_o else R.drawable.ic_think), null, Modifier.size(13.dp), tint = c.faint)
+            Text(thoughtLabel(it), style = if (it.streaming) style.copy(brush = shineBrush(c.faint, c.ink)) else style, color = c.faint, maxLines = 1)
+        } else {
+            val t = Tool(it)
+            StatusDot(t.status)
+            Icon(painterResource(toolIcon(t.kind)), null, Modifier.size(13.dp), tint = c.faint)
+            val g = t.args?.takeIf { a -> a.isNotEmpty() }?.let { a -> gist(a).replace(Regex("\\s+"), " ") }.orEmpty()
+            val text = bgLabel(t) ?: (t.name.ifEmpty { stringResource(R.string.tool_generic) } + if (g.isNotEmpty()) " $g" else "")
+            Text(text, style = style, color = c.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Consecutive steps folded into one grey line of prose (web: .toolgroup). */
+@Composable
+fun RunRow(steps: List<Item>, live: Boolean, showThinking: Boolean = true) {
+    val c = Pi.colors
+    val label = remember(steps, showThinking) { runLabel(steps, showThinking) }
+    // only hidden reasoning: nothing to tell
+    if (label.isEmpty && !live) return
+    var open by rememberSaveable(steps.first().id) { mutableStateOf(false) }
+    Column {
+        Row(
+            Modifier.fillMaxWidth().pressable { open = !open }.padding(vertical = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                if (!label.isEmpty) {
+                    Text(
+                        buildAnnotatedString {
+                            append(labelText(label))
+                            if (label.edits > 0 && (label.added > 0 || label.removed > 0)) {
+                                append("  ")
+                                withStyle(SpanStyle(fontFamily = MonoData.fontFamily, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)) {
+                                    withStyle(SpanStyle(color = c.add)) { append("+${label.added}") }
+                                    append(" ")
+                                    withStyle(SpanStyle(color = c.del)) { append("-${label.removed}") }
+                                }
+                            }
+                        },
+                        style = Prose13, color = c.dim,
+                    )
+                }
+                if (live) StepNow(steps.last())
+            }
+            Box(Modifier.padding(top = 1.dp)) { Chevron(open, c.dim, 15.dp) }
+        }
+        AnimatedVisibility(open, enter = expandVertically(tween(200, easing = PiEase)) + fadeIn(),
+            exit = shrinkVertically(tween(200, easing = PiEase)) + fadeOut()) {
+            Column(Modifier.padding(start = 14.dp)) {
+                for (s in steps) {
+                    if (s.kind == "thinking") { if (showThinking) ThinkingRow(s, inRun = true) } else ToolStep(s)
+                }
+            }
+        }
+        // what the agent looked at and passed, seen without unfolding (web: .gimgs)
+        val media = remember(steps) {
+            val tools = steps.filter { it.kind == "tool" }.map { Tool(it) }
+            tools.flatMap { it.images.rasterImages() } to tools.flatMap { it.files.sentFiles() }
+        }
+        MediaStrip(media.first, media.second, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
+    }
+}
+
+// --- notes, suggestions, asks
+
+@Composable
+fun NoteRow(item: Item) {
+    val c = Pi.colors
+    val level = item.data.str("level")
+    val tone = when (level) {
+        "warn" -> c.amber
+        "error" -> c.coral
+        else -> c.dim
+    }
+    val icon = when (level) {
+        "warn" -> R.drawable.ic_warn
+        "error" -> R.drawable.ic_error
+        else -> R.drawable.ic_info
+    }
+    val lang = appLang()
+    Row(
+        Modifier.drawBehind { drawRect(if (level == "warn" || level == "error") tone else c.faint, size = size.copy(width = 2.dp.toPx())) }
+            .padding(start = 11.dp, top = 3.dp, bottom = 3.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(painterResource(icon), null, Modifier.size(16.dp), tint = tone)
+        Text(Notes.text(item, lang), style = MonoData.copy(fontSize = 12.sp, lineHeight = 18.sp), fontWeight = FontWeight.Medium, color = tone)
+    }
+}
+
+/** Follow-up rows from the bridge. Sending them comes with the composer. */
+@Composable
+fun SuggestRows(item: Item) {
+    val c = Pi.colors
+    val rows = item.data.arr("items")?.mapNotNull { (it as? JsonPrimitive)?.content }.orEmpty()
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        for (r in rows) {
+            Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(painterResource(R.drawable.ic_subdir), null, Modifier.size(16.dp), tint = c.faint)
+                Text(r, style = Prose13, color = c.dim)
+            }
+        }
+    }
+}
+
+/** Permission and questions: read only for now; answering them comes in the next phase. */
+@Composable
+fun AskCard(item: Item) {
+    val c = Pi.colors
+    val d = item.data
+    val title = d.str("title").orEmpty().lines().firstOrNull { it.isNotBlank() }.orEmpty()
+    val answered = d.str("answered")
+    val expired = d.bool("expired")
+    val closed = answered != null || expired
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.surface)
+            .border(1.dp, if (closed) c.rule else c.amber, RoundedCornerShape(14.dp)).padding(13.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(stringResource(R.string.ask_asking).uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 1.1.sp),
+            fontWeight = FontWeight.Bold, color = c.amber)
+        if (title.isNotEmpty()) Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = c.ink)
+        d.str("detail")?.takeIf { it.isNotBlank() }?.let { Pre(it) }
+        if (closed) {
+            Text(
+                if (expired) stringResource(R.string.ask_expired) else stringResource(R.string.ask_answered) + ": " + answered,
+                style = Prose13, color = if (expired) c.faint else if (d.bool("cancelled")) c.coral else c.mint,
+            )
+        }
+    }
+}
+
+// --- time separator
+
+/** "Today 14:32", "Yesterday 22:10", "Mon 22 Sep 09:15", "22 Sep 2025" in the user's language. */
+fun sepLabel(t: Long, locale: Locale): String {
+    val now = Calendar.getInstance()
+    val at = Calendar.getInstance().apply { timeInMillis = t }
+    fun sameDay(a: Calendar, b: Calendar) = a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+    val hm = DateFormat.getInstanceForSkeleton("HHmm", locale).format(t)
+    val rel = RelativeDateTimeFormatter.getInstance(android.icu.util.ULocale.forLocale(locale), null,
+        RelativeDateTimeFormatter.Style.LONG, DisplayContext.CAPITALIZATION_FOR_BEGINNING_OF_SENTENCE)
+    val yesterday = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
+    return when {
+        sameDay(at, now) -> rel.format(RelativeDateTimeFormatter.Direction.THIS, RelativeDateTimeFormatter.AbsoluteUnit.DAY) + " " + hm
+        sameDay(at, yesterday) -> rel.format(RelativeDateTimeFormatter.Direction.LAST, RelativeDateTimeFormatter.AbsoluteUnit.DAY) + " " + hm
+        at.get(Calendar.YEAR) == now.get(Calendar.YEAR) ->
+            DateFormat.getInstanceForSkeleton("EEEdMMM", locale).format(t).replace(",", "") + " " + hm
+        else -> DateFormat.getInstanceForSkeleton("dMMMy", locale).format(t).replace(",", "")
+    }
+}
+
+/** A wave that tightens towards the date, cut at the text; the right half mirrored (web: sepPath). */
+@Composable
+fun TimeSepRow(t: Long) {
+    val c = Pi.colors
+    val locale = LocalConfiguration.current.locales[0]
+    val label = remember(t, locale) { sepLabel(t, locale) }
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Wave(Modifier.weight(1f), c.faint, mirrored = false)
+        Text(label, style = MonoData.copy(fontSize = 11.sp), fontWeight = FontWeight.Medium, color = c.dim)
+        Wave(Modifier.weight(1f), c.faint, mirrored = true)
+    }
+}
+
+@Composable
+private fun Wave(modifier: Modifier, color: Color, mirrored: Boolean) {
+    Canvas(modifier.height(8.dp).graphicsLayer { if (mirrored) scaleX = -1f }) {
+        val px = 1.dp.toPx()
+        val w = size.width / px                      // in dp, like the web's px
+        if (w <= 0f) return@Canvas
+        val f0 = 1f / 10f
+        val f1 = 1f / 7f
+        val n = max(2, ceil(w).toInt())
+        val path = Path()
+        for (i in 0..n) {
+            val x = w * i / n
+            val u = w - x
+            val ph = 2 * PI * (f1 * u + (f0 - f1) * u * u / (2 * w))
+            val y = 4f - 1.5f * sin(ph).toFloat()
+            if (i == 0) path.moveTo(x * px, y * px) else path.lineTo(x * px, y * px)
+        }
+        drawPath(path, color, style = Stroke(width = 1.1f * px))
+    }
+}

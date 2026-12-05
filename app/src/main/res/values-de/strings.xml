@@ -39,5 +39,4 @@
     <string name="rejected_body">Die Bridge akzeptiert dieses Token nicht mehr. Melde dich erneut an.</string>
     <string name="log_out">Abmelden</string>
     <string name="more">Weitere Optionen</string>
-    <string name="home_placeholder">%1$d Einträge in dieser Sitzung. Die Chatansicht kommt als Nächstes.</string>
 </resources>

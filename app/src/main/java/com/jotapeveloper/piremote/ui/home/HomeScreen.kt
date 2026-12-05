@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,6 +45,15 @@ import com.jotapeveloper.piremote.AppContainer
 import com.jotapeveloper.piremote.R
 import com.jotapeveloper.piremote.protocol.Conversation
 import com.jotapeveloper.piremote.protocol.link.LinkStatus
+import com.jotapeveloper.piremote.ui.chat.ChatList
+import com.jotapeveloper.piremote.ui.chat.LightboxHost
+import com.jotapeveloper.piremote.ui.chat.LocalMedia
+import com.jotapeveloper.piremote.ui.chat.MediaLinks
+import androidx.compose.runtime.CompositionLocalProvider
+import com.jotapeveloper.piremote.ui.chat.ReadoutBar
+import com.jotapeveloper.piremote.ui.chat.ReadoutFeed
+import com.jotapeveloper.piremote.ui.chat.ReadoutModel
+import com.jotapeveloper.piremote.ui.chat.appLang
 import com.jotapeveloper.piremote.ui.theme.MonoData
 import com.jotapeveloper.piremote.ui.theme.Pi
 import kotlinx.coroutines.delay
@@ -77,7 +86,7 @@ fun linkView(status: LinkStatus, conv: Conversation, now: Long): LinkView = when
     else -> LinkView.Fine
 }
 
-/** F1 placeholder: header with session and link state. The chat comes in F2. */
+/** Header with session and link state, the chat, and the readout. */
 @Composable
 fun HomeScreen(app: AppContainer) {
     val c = Pi.colors
@@ -93,9 +102,15 @@ fun HomeScreen(app: AppContainer) {
         app.credentials.clear()
     }
 
+    val readout = remember { ReadoutModel() }
+    ReadoutFeed(readout, app.link.events) { app.link.conversation.value }
+    // the readout appears with the first turn and then stays (web: barShown)
+    var barShown by remember { mutableStateOf(false) }
+    if (conv.state.running && !conv.state.waiting) barShown = true
+
     Column(Modifier.fillMaxSize().background(c.panel)) {
         Header(conv, view, onLogOut = logOut)
-        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             AnimatedContent(view is LinkView.Lost || view is LinkView.Refused,
                 transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "body") { blocked ->
                 when {
@@ -105,15 +120,30 @@ fun HomeScreen(app: AppContainer) {
                     blocked -> Notice(
                         R.string.link_lost_title, R.string.link_lost_body, R.string.retry, app.link::checkAlive,
                     )
-                    conv.ready -> Text(
-                        stringResource(R.string.home_placeholder, conv.items.size),
-                        Modifier.padding(32.dp), color = c.dim, textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    else -> Unit
+                    !conv.ready -> Box(Modifier.fillMaxSize())
+                    conv.cwd.isEmpty() -> Hint(R.string.no_project_body)
+                    conv.items.isEmpty() -> Hint(R.string.empty_chat)
+                    else -> {
+                        val creds by app.credentials.current.collectAsStateWithLifecycle()
+                        val links = remember(creds) { creds?.let { MediaLinks(it.address.base, it.token) } }
+                        CompositionLocalProvider(LocalMedia provides links) {
+                            LightboxHost { ChatList(conv, Modifier.fillMaxSize()) }
+                        }
+                    }
                 }
             }
         }
+        Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp)) {
+            ReadoutBar(conv.state, readout, appLang(), now, shown = barShown && conv.ready)
+        }
+    }
+}
+
+@Composable
+private fun Hint(text: Int) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(stringResource(text), Modifier.padding(32.dp), color = Pi.colors.dim, textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodyMedium)
     }
 }
 

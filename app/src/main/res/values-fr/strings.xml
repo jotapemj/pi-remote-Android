@@ -39,5 +39,4 @@
     <string name="rejected_body">Le pont n’accepte plus ce jeton. Reconnecte-toi.</string>
     <string name="log_out">Se déconnecter</string>
     <string name="more">Plus d’options</string>
-    <string name="home_placeholder">%1$d éléments dans cette session. La vue du chat arrive ensuite.</string>
 </resources>

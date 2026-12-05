@@ -39,5 +39,4 @@
     <string name="rejected_body">El puente ya no acepta este token. Vuelve a iniciar sesión.</string>
     <string name="log_out">Cerrar sesión</string>
     <string name="more">Más opciones</string>
-    <string name="home_placeholder">%1$d elementos en esta sesión. La vista del chat llega en la siguiente versión.</string>
 </resources>

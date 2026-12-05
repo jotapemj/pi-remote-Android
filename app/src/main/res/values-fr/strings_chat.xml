@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chat texts, taken from the web client (STR) so both read the same. -->
+<resources>
+    <string name="chat_thinking">Réflexion…</string>
+    <string name="chat_reasoning">Raisonnement</string>
+    <string name="chat_thought_for">réfléchi pendant %1$s %2$s</string>
+    <string name="chat_sec_one">seconde</string>
+    <string name="chat_sec_many">secondes</string>
+    <string name="chat_min_one">minute</string>
+    <string name="chat_min_many">minutes</string>
+    <string name="run_ran_one">1 commande exécutée</string>
+    <string name="run_ran_many">%1$s commandes exécutées</string>
+    <string name="run_read_one">%1$s lu</string>
+    <string name="run_read_many">%1$s fichiers lus</string>
+    <string name="run_edit_one">%1$s modifié</string>
+    <string name="run_edit_many">%1$s fichiers modifiés</string>
+    <string name="run_sent_one">%1$s envoyé</string>
+    <string name="run_sent_many">%1$s fichiers envoyés</string>
+    <string name="tool_command">commande</string>
+    <string name="tool_output">sortie</string>
+    <string name="tool_no_output">aucune sortie</string>
+    <string name="tool_image">image</string>
+    <string name="tool_generic">Outil</string>
+    <string name="tok_tip">Jetons du tour : ↑ invite lue, ↓ générés, R depuis le cache</string>
+    <string name="readout_prefilling">prefilling</string>
+    <string name="bg_wait_row">Attend la tâche n°%1$s (%2$s s max.)</string>
+    <string name="bg_log_row">A lu la sortie de la tâche n°%1$s</string>
+    <string name="bg_list_row">A consulté les tâches en arrière-plan</string>
+    <string name="bg_kill_row">A arrêté la tâche n°%1$s</string>
+    <string name="stats_title">Statistiques de la réponse</string>
+    <string name="copy">Copier</string>
+    <string name="copied">Copié</string>
+    <string name="go_down">Aller à la fin</string>
+    <string name="empty_chat">Écrivez en bas pour commencer.</string>
+    <string name="no_project_body">Aucun projet ouvert. Choisissez un dossier sur le PC.</string>
+    <string name="ask_asking">pi demande</string>
+    <string name="ask_answered">répondu</string>
+    <string name="ask_expired">fermée sans réponse</string>
+    <string name="file_gone">N\'est plus sur le disque</string>
+    <string name="close">Fermer</string>
+</resources>

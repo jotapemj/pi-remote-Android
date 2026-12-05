@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chat texts, taken from the web client (STR) so both read the same. -->
+<resources>
+    <string name="chat_thinking">Thinking…</string>
+    <string name="chat_reasoning">Reasoning</string>
+    <string name="chat_thought_for">Thought for %1$s %2$s</string>
+    <string name="chat_sec_one">second</string>
+    <string name="chat_sec_many">seconds</string>
+    <string name="chat_min_one">minute</string>
+    <string name="chat_min_many">minutes</string>
+    <string name="run_ran_one">ran 1 command</string>
+    <string name="run_ran_many">ran %1$s commands</string>
+    <string name="run_read_one">read %1$s</string>
+    <string name="run_read_many">read %1$s files</string>
+    <string name="run_edit_one">edited %1$s</string>
+    <string name="run_edit_many">edited %1$s files</string>
+    <string name="run_sent_one">sent %1$s</string>
+    <string name="run_sent_many">sent %1$s files</string>
+    <string name="tool_command">command</string>
+    <string name="tool_output">output</string>
+    <string name="tool_no_output">no output</string>
+    <string name="tool_image">Image</string>
+    <string name="tool_generic">tool</string>
+    <string name="tok_tip">Turn tokens: ↑ prompt read, ↓ generated, R from cache</string>
+    <string name="readout_prefilling">prefilling</string>
+    <string name="bg_wait_row">Waiting for task #%1$s (up to %2$s s)</string>
+    <string name="bg_log_row">Read the output of task #%1$s</string>
+    <string name="bg_list_row">Checked the background tasks</string>
+    <string name="bg_kill_row">Stopped task #%1$s</string>
+    <string name="stats_title">Response stats</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="go_down">Go to the end</string>
+    <string name="empty_chat">Write below to start.</string>
+    <string name="no_project_body">No project open. Pick a folder on the PC to start.</string>
+    <string name="ask_asking">pi is asking</string>
+    <string name="ask_answered">answered</string>
+    <string name="ask_expired">closed without an answer</string>
+    <string name="file_gone">No longer on disk</string>
+    <string name="close">Close</string>
+</resources>

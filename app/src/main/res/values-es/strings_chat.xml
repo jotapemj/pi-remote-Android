@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chat texts, taken from the web client (STR) so both read the same. -->
+<resources>
+    <string name="chat_thinking">Pensando…</string>
+    <string name="chat_reasoning">Razonamiento</string>
+    <string name="chat_thought_for">Pensó durante %1$s %2$s</string>
+    <string name="chat_sec_one">segundo</string>
+    <string name="chat_sec_many">segundos</string>
+    <string name="chat_min_one">minuto</string>
+    <string name="chat_min_many">minutos</string>
+    <string name="run_ran_one">ejecutó 1 comando</string>
+    <string name="run_ran_many">ejecutó %1$s comandos</string>
+    <string name="run_read_one">leyó %1$s</string>
+    <string name="run_read_many">leyó %1$s ficheros</string>
+    <string name="run_edit_one">editó %1$s</string>
+    <string name="run_edit_many">editó %1$s ficheros</string>
+    <string name="run_sent_one">envió %1$s</string>
+    <string name="run_sent_many">envió %1$s ficheros</string>
+    <string name="tool_command">comando</string>
+    <string name="tool_output">salida</string>
+    <string name="tool_no_output">sin salida</string>
+    <string name="tool_image">Imagen</string>
+    <string name="tool_generic">herramienta</string>
+    <string name="tok_tip">Tokens del turno: ↑ prompt leído, ↓ generados, R desde caché</string>
+    <string name="readout_prefilling">prefilling</string>
+    <string name="bg_wait_row">Esperando a la tarea #%1$s (máx. %2$s s)</string>
+    <string name="bg_log_row">Leyó la salida de la tarea #%1$s</string>
+    <string name="bg_list_row">Consultó las tareas en segundo plano</string>
+    <string name="bg_kill_row">Paró la tarea #%1$s</string>
+    <string name="stats_title">Estadísticas de respuesta</string>
+    <string name="copy">Copiar</string>
+    <string name="copied">Copiado</string>
+    <string name="go_down">Ir al final</string>
+    <string name="empty_chat">Escribe abajo para empezar.</string>
+    <string name="no_project_body">Ningún proyecto abierto. Elige una carpeta en el PC para empezar.</string>
+    <string name="ask_asking">pi pregunta</string>
+    <string name="ask_answered">respondido</string>
+    <string name="ask_expired">cerrada sin respuesta</string>
+    <string name="file_gone">Ya no está en el disco</string>
+    <string name="close">Cerrar</string>
+</resources>

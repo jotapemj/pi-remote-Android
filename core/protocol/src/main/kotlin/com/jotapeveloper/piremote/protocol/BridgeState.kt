@@ -22,6 +22,12 @@ data class BridgeState(val raw: JsonObject = JsonObject(emptyMap())) {
     val version: String? get() = raw.str("version")
     val startedAt: Long? get() = raw.long("startedAt")
     val context: ContextUsage? get() = raw.obj("context")?.let(::ContextUsage)
+    /** Tokens where pi will compact (window minus reserve), if known. */
+    val compactAt: Long? get() = raw.long("compactAt")
+    /** Asking the model for follow-up suggestions after the turn. */
+    val suggesting: Boolean get() = raw.bool("suggesting")
+    /** A running `subagent` tool, for the second readout line. */
+    val sub: Subagent? get() = raw.obj("sub")?.let(::Subagent)
 
     fun withoutSessionName(): BridgeState = copy(raw = raw.with("sessionName", JsonNull))
 }
@@ -31,4 +37,15 @@ data class ContextUsage(val raw: JsonObject) {
     val tokens: Long? get() = raw.long("tokens")
     val window: Long? get() = raw.long("window")
     val percent: Double? get() = raw.double("percent")
+}
+
+/** `state.sub`: who, how many, where it is, since when (seconds) and its context. */
+data class Subagent(val raw: JsonObject) {
+    val name: String get() = raw.str("name") ?: ""
+    /** single | parallel | chain */
+    val mode: String get() = raw.str("mode") ?: ""
+    val total: Long get() = raw.long("total") ?: 0
+    val done: Long get() = raw.long("done") ?: 0
+    val t0: Long? get() = raw.long("t0")
+    val ctx: Long? get() = raw.long("ctx")
 }
