@@ -1,4 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="foundations_ready">基础已就绪</string>
+    <string name="login_title">连接到你的电脑</string>
+    <string name="login_subtitle">pi remote 与你电脑上和 pi 一起运行的桥接程序通信。</string>
+    <string name="login_scan">扫描二维码</string>
+    <string name="login_scan_hint">在电脑上：设置 → 连接设备</string>
+    <string name="login_or">或手动输入</string>
+    <string name="login_address">地址</string>
+    <string name="login_token">令牌</string>
+    <string name="login_paste_hint">粘贴完整的启动链接会同时填好两项。</string>
+    <string name="login_connect">连接</string>
+    <string name="login_connecting">正在连接…</string>
+    <string name="show_token">显示令牌</string>
+    <string name="hide_token">隐藏令牌</string>
+    <string name="err_bad_address">该地址无效。</string>
+    <string name="err_no_token">缺少令牌。</string>
+    <string name="err_unreachable">该地址上的桥接程序没有响应。</string>
+    <string name="err_token_refused">桥接程序拒绝了令牌。</string>
+    <string name="err_code_expired">该代码已被使用或已过期。请在电脑上生成新的。</string>
+    <string name="err_no_host">电脑上没有人可以批准：请在电脑上打开 pi remote。</string>
+    <string name="err_denied">电脑拒绝了此设备。</string>
+    <string name="err_pair_expired">电脑未及时回应。</string>
+    <string name="err_not_a_code">该二维码不是 pi remote 代码。</string>
+    <string name="err_camera">扫描需要相机权限。</string>
+    <string name="scan_title">对准电脑上的二维码</string>
+    <string name="back">返回</string>
+    <string name="pair_title">在电脑上批准</string>
+    <string name="pair_body">电脑会显示一个带有相同数字的对话框。只有数字一致时才允许。</string>
+    <string name="pair_requesting">正在询问电脑…</string>
+    <string name="pair_waiting">等待中 · %1$s</string>
+    <string name="cancel">取消</string>
+    <string name="untitled">未命名会话</string>
+    <string name="no_project">无项目</string>
+    <string name="link_down">无连接 · %1$d 秒</string>
+    <string name="link_lost_title">无连接</string>
+    <string name="link_lost_body">桥接程序没有响应。</string>
+    <string name="retry">重试</string>
+    <string name="rejected_title">令牌被拒绝</string>
+    <string name="rejected_body">桥接程序不再接受此令牌。请重新登录。</string>
+    <string name="log_out">退出登录</string>
+    <string name="more">更多选项</string>
+    <string name="home_placeholder">此会话有 %1$d 项。聊天视图即将推出。</string>
 </resources>

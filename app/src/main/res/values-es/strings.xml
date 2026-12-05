@@ -1,4 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="foundations_ready">Cimientos listos</string>
+    <string name="login_title">Conectar con tu PC</string>
+    <string name="login_subtitle">pi remote habla con el puente que corre junto a pi en tu ordenador.</string>
+    <string name="login_scan">Escanear código QR</string>
+    <string name="login_scan_hint">En el PC: Ajustes → Conectar dispositivo</string>
+    <string name="login_or">o introdúcelo a mano</string>
+    <string name="login_address">Dirección</string>
+    <string name="login_token">Token</string>
+    <string name="login_paste_hint">Pegar el enlace de arranque completo rellena los dos.</string>
+    <string name="login_connect">Conectar</string>
+    <string name="login_connecting">Conectando…</string>
+    <string name="show_token">Mostrar token</string>
+    <string name="hide_token">Ocultar token</string>
+    <string name="err_bad_address">Esa dirección no es válida.</string>
+    <string name="err_no_token">Falta el token.</string>
+    <string name="err_unreachable">El puente no responde en esa dirección.</string>
+    <string name="err_token_refused">El puente rechazó el token.</string>
+    <string name="err_code_expired">Ese código ya se usó o ha caducado. Genera otro en el PC.</string>
+    <string name="err_no_host">Nadie en el PC puede aprobarlo: abre pi remote allí.</string>
+    <string name="err_denied">El PC denegó este dispositivo.</string>
+    <string name="err_pair_expired">El PC no contestó a tiempo.</string>
+    <string name="err_not_a_code">Ese QR no es un código de pi remote.</string>
+    <string name="err_camera">Hace falta acceso a la cámara para escanear.</string>
+    <string name="scan_title">Apunta al código QR del PC</string>
+    <string name="back">Atrás</string>
+    <string name="pair_title">Aprueba en el PC</string>
+    <string name="pair_body">El PC muestra un diálogo con estas mismas cifras. Permítelo solo si coinciden.</string>
+    <string name="pair_requesting">Preguntando al PC…</string>
+    <string name="pair_waiting">Esperando · %1$s</string>
+    <string name="cancel">Cancelar</string>
+    <string name="untitled">Sesión sin título</string>
+    <string name="no_project">sin proyecto</string>
+    <string name="link_down">sin enlace · %1$d s</string>
+    <string name="link_lost_title">Sin enlace</string>
+    <string name="link_lost_body">El puente no responde.</string>
+    <string name="retry">Reintentar</string>
+    <string name="rejected_title">Token rechazado</string>
+    <string name="rejected_body">El puente ya no acepta este token. Vuelve a iniciar sesión.</string>
+    <string name="log_out">Cerrar sesión</string>
+    <string name="more">Más opciones</string>
+    <string name="home_placeholder">%1$d elementos en esta sesión. La vista del chat llega en la siguiente versión.</string>
 </resources>

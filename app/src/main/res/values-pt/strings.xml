@@ -1,4 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="foundations_ready">Fundações prontas</string>
+    <string name="login_title">Ligar ao teu PC</string>
+    <string name="login_subtitle">O pi remote fala com a ponte que corre ao lado do pi no teu computador.</string>
+    <string name="login_scan">Ler código QR</string>
+    <string name="login_scan_hint">No PC: Definições → Ligar dispositivo</string>
+    <string name="login_or">ou introduz à mão</string>
+    <string name="login_address">Endereço</string>
+    <string name="login_token">Token</string>
+    <string name="login_paste_hint">Colar o link de arranque completo preenche os dois.</string>
+    <string name="login_connect">Ligar</string>
+    <string name="login_connecting">A ligar…</string>
+    <string name="show_token">Mostrar token</string>
+    <string name="hide_token">Ocultar token</string>
+    <string name="err_bad_address">Esse endereço não é válido.</string>
+    <string name="err_no_token">Falta o token.</string>
+    <string name="err_unreachable">A ponte não responde nesse endereço.</string>
+    <string name="err_token_refused">A ponte recusou o token.</string>
+    <string name="err_code_expired">Esse código já foi usado ou expirou. Mostra um novo no PC.</string>
+    <string name="err_no_host">Ninguém no PC pode aprovar: abre lá o pi remote.</string>
+    <string name="err_denied">O PC recusou este dispositivo.</string>
+    <string name="err_pair_expired">O PC não respondeu a tempo.</string>
+    <string name="err_not_a_code">Esse QR não é um código do pi remote.</string>
+    <string name="err_camera">É preciso acesso à câmara para ler.</string>
+    <string name="scan_title">Aponta para o código QR do PC</string>
+    <string name="back">Voltar</string>
+    <string name="pair_title">Aprova no PC</string>
+    <string name="pair_body">O PC mostra uma caixa de diálogo com estes mesmos dígitos. Permite só se coincidirem.</string>
+    <string name="pair_requesting">A perguntar ao PC…</string>
+    <string name="pair_waiting">À espera · %1$s</string>
+    <string name="cancel">Cancelar</string>
+    <string name="untitled">Sessão sem título</string>
+    <string name="no_project">sem projeto</string>
+    <string name="link_down">sem ligação · %1$d s</string>
+    <string name="link_lost_title">Sem ligação</string>
+    <string name="link_lost_body">A ponte não responde.</string>
+    <string name="retry">Tentar de novo</string>
+    <string name="rejected_title">Token recusado</string>
+    <string name="rejected_body">A ponte já não aceita este token. Inicia sessão de novo.</string>
+    <string name="log_out">Terminar sessão</string>
+    <string name="more">Mais opções</string>
+    <string name="home_placeholder">%1$d elementos nesta sessão. A vista do chat chega a seguir.</string>
 </resources>

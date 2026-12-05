@@ -1,5 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">pi remote</string>
-    <string name="foundations_ready">Foundations ready</string>
+    <string name="login_title">Connect to your PC</string>
+    <string name="login_subtitle">pi remote talks to the bridge running next to pi on your computer.</string>
+    <string name="login_scan">Scan QR code</string>
+    <string name="login_scan_hint">On the PC: Settings → Connect device</string>
+    <string name="login_or">or enter it by hand</string>
+    <string name="login_address">Address</string>
+    <string name="login_token">Token</string>
+    <string name="login_paste_hint">Pasting the full startup link fills in both.</string>
+    <string name="login_connect">Connect</string>
+    <string name="login_connecting">Connecting…</string>
+    <string name="show_token">Show token</string>
+    <string name="hide_token">Hide token</string>
+    <string name="err_bad_address">That address isn\'t valid.</string>
+    <string name="err_no_token">The token is missing.</string>
+    <string name="err_unreachable">The bridge doesn\'t answer at that address.</string>
+    <string name="err_token_refused">The bridge refused the token.</string>
+    <string name="err_code_expired">That code was already used or has expired. Show a new one on the PC.</string>
+    <string name="err_no_host">Nobody on the PC can approve it: open pi remote there.</string>
+    <string name="err_denied">The PC denied this device.</string>
+    <string name="err_pair_expired">The PC didn\'t answer in time.</string>
+    <string name="err_not_a_code">That QR code isn\'t a pi remote code.</string>
+    <string name="err_camera">Camera access is needed to scan.</string>
+    <string name="scan_title">Point at the QR code on the PC</string>
+    <string name="back">Back</string>
+    <string name="pair_title">Approve on the PC</string>
+    <string name="pair_body">The PC shows a dialog with these same digits. Allow it only if they match.</string>
+    <string name="pair_requesting">Asking the PC…</string>
+    <string name="pair_waiting">Waiting · %1$s</string>
+    <string name="cancel">Cancel</string>
+    <string name="untitled">Untitled session</string>
+    <string name="no_project">no project</string>
+    <string name="link_down">no link · %1$d s</string>
+    <string name="link_lost_title">No link</string>
+    <string name="link_lost_body">The bridge doesn\'t answer.</string>
+    <string name="retry">Retry</string>
+    <string name="rejected_title">Token refused</string>
+    <string name="rejected_body">The bridge no longer accepts this token. Log in again.</string>
+    <string name="log_out">Log out</string>
+    <string name="more">More options</string>
+    <string name="home_placeholder">%1$d items in this session. The chat view comes next.</string>
 </resources>

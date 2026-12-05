@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The bridge is reached as http://100.x.y.z:8770 over Tailscale (WireGuard
+  already encrypts the tunnel). The address is only known at login, and this
+  file can't list hosts at runtime, so plain HTTP is allowed. The app talks to
+  nothing but the one bridge the user configured.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

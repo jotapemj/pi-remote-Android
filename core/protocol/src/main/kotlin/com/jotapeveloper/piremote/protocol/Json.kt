@@ -40,3 +40,16 @@ fun JsonObject.merged(fields: JsonObject): JsonObject =
 
 fun JsonObject.with(key: String, value: JsonElement?): JsonObject =
     JsonObject(this + (key to (value ?: JsonNull)))
+
+/** Plain Kotlin values to JSON, for building commands without boilerplate. */
+fun toJson(v: Any?): JsonElement = when (v) {
+    null -> JsonNull
+    is JsonElement -> v
+    is String -> JsonPrimitive(v)
+    is Number -> JsonPrimitive(v)
+    is Boolean -> JsonPrimitive(v)
+    is Map<*, *> -> JsonObject(v.entries.associate { (k, x) -> k.toString() to toJson(x) })
+    is Iterable<*> -> JsonArray(v.map(::toJson))
+    is Array<*> -> JsonArray(v.map(::toJson))
+    else -> JsonPrimitive(v.toString())
+}

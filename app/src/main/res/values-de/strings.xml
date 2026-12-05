@@ -1,4 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="foundations_ready">Grundlagen bereit</string>
+    <string name="login_title">Mit deinem PC verbinden</string>
+    <string name="login_subtitle">pi remote spricht mit der Bridge, die neben pi auf deinem Computer läuft.</string>
+    <string name="login_scan">QR-Code scannen</string>
+    <string name="login_scan_hint">Am PC: Einstellungen → Gerät verbinden</string>
+    <string name="login_or">oder von Hand eingeben</string>
+    <string name="login_address">Adresse</string>
+    <string name="login_token">Token</string>
+    <string name="login_paste_hint">Der vollständige Startlink füllt beide Felder aus.</string>
+    <string name="login_connect">Verbinden</string>
+    <string name="login_connecting">Verbinde…</string>
+    <string name="show_token">Token anzeigen</string>
+    <string name="hide_token">Token verbergen</string>
+    <string name="err_bad_address">Diese Adresse ist ungültig.</string>
+    <string name="err_no_token">Das Token fehlt.</string>
+    <string name="err_unreachable">Die Bridge antwortet unter dieser Adresse nicht.</string>
+    <string name="err_token_refused">Die Bridge hat das Token abgelehnt.</string>
+    <string name="err_code_expired">Dieser Code wurde schon benutzt oder ist abgelaufen. Zeig am PC einen neuen an.</string>
+    <string name="err_no_host">Niemand am PC kann zustimmen: öffne dort pi remote.</string>
+    <string name="err_denied">Der PC hat dieses Gerät abgelehnt.</string>
+    <string name="err_pair_expired">Der PC hat nicht rechtzeitig geantwortet.</string>
+    <string name="err_not_a_code">Dieser QR-Code ist kein pi-remote-Code.</string>
+    <string name="err_camera">Zum Scannen wird die Kamera benötigt.</string>
+    <string name="scan_title">Auf den QR-Code am PC richten</string>
+    <string name="back">Zurück</string>
+    <string name="pair_title">Am PC bestätigen</string>
+    <string name="pair_body">Der PC zeigt einen Dialog mit denselben Ziffern. Nur zulassen, wenn sie übereinstimmen.</string>
+    <string name="pair_requesting">Frage den PC…</string>
+    <string name="pair_waiting">Warte · %1$s</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="untitled">Unbenannte Sitzung</string>
+    <string name="no_project">kein Projekt</string>
+    <string name="link_down">keine Verbindung · %1$d s</string>
+    <string name="link_lost_title">Keine Verbindung</string>
+    <string name="link_lost_body">Die Bridge antwortet nicht.</string>
+    <string name="retry">Erneut versuchen</string>
+    <string name="rejected_title">Token abgelehnt</string>
+    <string name="rejected_body">Die Bridge akzeptiert dieses Token nicht mehr. Melde dich erneut an.</string>
+    <string name="log_out">Abmelden</string>
+    <string name="more">Weitere Optionen</string>
+    <string name="home_placeholder">%1$d Einträge in dieser Sitzung. Die Chatansicht kommt als Nächstes.</string>
 </resources>

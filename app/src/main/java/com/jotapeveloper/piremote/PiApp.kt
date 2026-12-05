@@ -1,0 +1,52 @@
+package com.jotapeveloper.piremote
+
+import android.app.Application
+import android.os.Build
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
+import com.jotapeveloper.piremote.data.CredentialStore
+import com.jotapeveloper.piremote.protocol.link.BridgeLink
+import com.jotapeveloper.piremote.protocol.link.PairingClient
+import com.jotapeveloper.piremote.protocol.link.bridgeHttpClient
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+/** Manual DI: one of each, for the whole process. */
+class AppContainer(app: Application) {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    // "Android" in it is what the PC shows in the approval dialog
+    private val userAgent =
+        "pi remote Android/${BuildConfig.VERSION_NAME} (${Build.MANUFACTURER} ${Build.MODEL})"
+
+    val http = bridgeHttpClient(userAgent)
+    val credentials = CredentialStore(app)
+    val link = BridgeLink(http, scope)
+    val pairing = PairingClient(http)
+}
+
+class PiApp : Application() {
+
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+        container.credentials.current.value?.let { container.link.start(it.address, it.token) }
+
+        // back in front: check the socket at once (it may have died silently)
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) {
+                container.link.setForeground(true)
+                container.link.checkAlive()
+            }
+
+            override fun onStop(owner: LifecycleOwner) {
+                container.link.setForeground(false)
+            }
+        })
+    }
+}

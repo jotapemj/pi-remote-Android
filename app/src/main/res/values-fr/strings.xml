@@ -1,4 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="foundations_ready">Fondations prêtes</string>
+    <string name="login_title">Se connecter à ton PC</string>
+    <string name="login_subtitle">pi remote parle au pont qui tourne à côté de pi sur ton ordinateur.</string>
+    <string name="login_scan">Scanner le QR code</string>
+    <string name="login_scan_hint">Sur le PC : Réglages → Connecter un appareil</string>
+    <string name="login_or">ou saisis-le à la main</string>
+    <string name="login_address">Adresse</string>
+    <string name="login_token">Jeton</string>
+    <string name="login_paste_hint">Coller le lien de démarrage complet remplit les deux.</string>
+    <string name="login_connect">Se connecter</string>
+    <string name="login_connecting">Connexion…</string>
+    <string name="show_token">Afficher le jeton</string>
+    <string name="hide_token">Masquer le jeton</string>
+    <string name="err_bad_address">Cette adresse n’est pas valide.</string>
+    <string name="err_no_token">Le jeton manque.</string>
+    <string name="err_unreachable">Le pont ne répond pas à cette adresse.</string>
+    <string name="err_token_refused">Le pont a refusé le jeton.</string>
+    <string name="err_code_expired">Ce code a déjà servi ou a expiré. Affiches-en un nouveau sur le PC.</string>
+    <string name="err_no_host">Personne sur le PC ne peut l’approuver : ouvre pi remote là-bas.</string>
+    <string name="err_denied">Le PC a refusé cet appareil.</string>
+    <string name="err_pair_expired">Le PC n’a pas répondu à temps.</string>
+    <string name="err_not_a_code">Ce QR code n’est pas un code pi remote.</string>
+    <string name="err_camera">L’accès à la caméra est nécessaire pour scanner.</string>
+    <string name="scan_title">Vise le QR code du PC</string>
+    <string name="back">Retour</string>
+    <string name="pair_title">Approuve sur le PC</string>
+    <string name="pair_body">Le PC affiche une boîte de dialogue avec ces mêmes chiffres. Autorise-la seulement s’ils correspondent.</string>
+    <string name="pair_requesting">Demande au PC…</string>
+    <string name="pair_waiting">En attente · %1$s</string>
+    <string name="cancel">Annuler</string>
+    <string name="untitled">Session sans titre</string>
+    <string name="no_project">aucun projet</string>
+    <string name="link_down">sans liaison · %1$d s</string>
+    <string name="link_lost_title">Sans liaison</string>
+    <string name="link_lost_body">Le pont ne répond pas.</string>
+    <string name="retry">Réessayer</string>
+    <string name="rejected_title">Jeton refusé</string>
+    <string name="rejected_body">Le pont n’accepte plus ce jeton. Reconnecte-toi.</string>
+    <string name="log_out">Se déconnecter</string>
+    <string name="more">Plus d’options</string>
+    <string name="home_placeholder">%1$d éléments dans cette session. La vue du chat arrive ensuite.</string>
 </resources>
