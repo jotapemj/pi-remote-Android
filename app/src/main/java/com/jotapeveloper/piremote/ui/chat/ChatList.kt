@@ -1,5 +1,6 @@
 package com.jotapeveloper.piremote.ui.chat
 
+import com.jotapeveloper.piremote.ui.common.edgeFade
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -34,6 +36,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jotapeveloper.piremote.R
 import com.jotapeveloper.piremote.logic.Row
+import com.jotapeveloper.piremote.logic.Ask
+import com.jotapeveloper.piremote.protocol.Item
+import com.jotapeveloper.piremote.ui.composer.PendRequest
 import com.jotapeveloper.piremote.logic.Tool
 import com.jotapeveloper.piremote.logic.buildRows
 import com.jotapeveloper.piremote.protocol.Conversation
@@ -47,13 +52,13 @@ import kotlinx.coroutines.launch
  * reading higher up the list keeps its place by key (no jumps on merge).
  */
 @Composable
-fun ChatList(conv: Conversation, modifier: Modifier = Modifier) {
+fun ChatList(conv: Conversation, items: List<Item>, pend: PendRequest, onNothingWaiting: () -> Unit, modifier: Modifier = Modifier) {
     val running = conv.state.running
-    val rows = remember(conv.items, running) { buildRows(conv.items, running) }
+    val rows = remember(items, running) { buildRows(items, running) }
     val reversed = remember(rows) { rows.asReversed() }
     // copy and tokens go once, under the last finished reply, when the turn is over
-    val actionsOn = remember(conv.items, running) {
-        if (running) null else conv.items.lastOrNull { it.kind == Kind.ASSISTANT && !it.streaming }?.id
+    val actionsOn = remember(items, running) {
+        if (running) null else items.lastOrNull { it.kind == Kind.ASSISTANT && !it.streaming }?.id
     }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -65,9 +70,18 @@ fun ChatList(conv: Conversation, modifier: Modifier = Modifier) {
         if (list.firstVisibleItemIndex <= 1) list.requestScrollToItem(0)
     }
 
+    val askDrafts = remember { AskDrafts() }
+    // /pend: jump to the waiting approval, the newest one
+    LaunchedEffect(pend.tick) {
+        if (pend.tick == 0) return@LaunchedEffect
+        val i = reversed.indexOfFirst { r -> r is Row.Single && r.item.kind == Kind.ASK && !Ask(r.item).closed }
+        if (i < 0) onNothingWaiting() else list.animateScrollToItem(i)
+    }
+
     Box(modifier) {
+        CompositionLocalProvider(LocalAskDrafts provides askDrafts) {
         LazyColumn(
-            state = list, reverseLayout = true, modifier = Modifier.fillMaxSize(),
+            state = list, reverseLayout = true, modifier = Modifier.fillMaxSize().edgeFade(list, 26.dp, reversed = true),
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -78,6 +92,7 @@ fun ChatList(conv: Conversation, modifier: Modifier = Modifier) {
                     RowView(row, actionsOn)
                 }
             }
+        }
         }
         // back to the end (web: #godown)
         AnimatedVisibility(

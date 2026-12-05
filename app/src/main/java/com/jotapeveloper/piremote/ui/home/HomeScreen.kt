@@ -1,5 +1,52 @@
 package com.jotapeveloper.piremote.ui.home
 
+import com.jotapeveloper.piremote.ui.rail.SessionSheet
+import com.jotapeveloper.piremote.ui.rail.ForkPoint
+import com.jotapeveloper.piremote.ui.rail.TreeSheet
+import com.jotapeveloper.piremote.ui.rail.ForkPicker
+import com.jotapeveloper.piremote.ui.rail.ForkConfirm
+import com.jotapeveloper.piremote.ui.rail.forkMessage
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
+import com.jotapeveloper.piremote.ui.rail.WorktreeSheet
+import com.jotapeveloper.piremote.ui.rail.BrowseSheet
+import com.jotapeveloper.piremote.ui.rail.RailSheet
+import com.jotapeveloper.piremote.ui.rail.SearchSheet
+import com.jotapeveloper.piremote.ui.rail.TrashModel
+import com.jotapeveloper.piremote.ui.rail.TrashSheet
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.RectangleShape
+import kotlinx.coroutines.launch
+import com.jotapeveloper.piremote.ui.rail.BridgeApi
+import com.jotapeveloper.piremote.ui.rail.RailActions
+import com.jotapeveloper.piremote.ui.rail.RailContent
+import com.jotapeveloper.piremote.ui.rail.RailModel
+import com.jotapeveloper.piremote.ui.composer.MacroModel
+import com.jotapeveloper.piremote.ui.composer.MacroSheet
+import com.jotapeveloper.piremote.ui.composer.Uploads
+import androidx.compose.ui.platform.LocalContext
+import com.jotapeveloper.piremote.protocol.ServerMessage
+import com.jotapeveloper.piremote.protocol.str
+import com.jotapeveloper.piremote.ui.composer.CmdContext
+import com.jotapeveloper.piremote.ui.composer.Confirm
+import com.jotapeveloper.piremote.ui.composer.ConfirmDialog
+import com.jotapeveloper.piremote.ui.composer.LocalNotes
+import com.jotapeveloper.piremote.ui.composer.PendRequest
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.rememberUpdatedState
+import com.jotapeveloper.piremote.ui.composer.Composer
+import com.jotapeveloper.piremote.ui.composer.ComposerFeed
+import com.jotapeveloper.piremote.ui.composer.ComposerModel
+import com.jotapeveloper.piremote.ui.composer.LocalSubmit
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -48,6 +95,7 @@ import com.jotapeveloper.piremote.protocol.link.LinkStatus
 import com.jotapeveloper.piremote.ui.chat.ChatList
 import com.jotapeveloper.piremote.ui.chat.LightboxHost
 import com.jotapeveloper.piremote.ui.chat.LocalMedia
+import com.jotapeveloper.piremote.ui.chat.LocalSend
 import com.jotapeveloper.piremote.ui.chat.MediaLinks
 import androidx.compose.runtime.CompositionLocalProvider
 import com.jotapeveloper.piremote.ui.chat.ReadoutBar
@@ -102,14 +150,129 @@ fun HomeScreen(app: AppContainer) {
         app.credentials.clear()
     }
 
+    val lang by rememberUpdatedState(appLang())
+    val composer = remember(app) { ComposerModel(app.link::send, app.scope) { lang } }
+    val creds by app.credentials.current.collectAsStateWithLifecycle()
+    val resolver = LocalContext.current.contentResolver
+    composer.uploads = { creds?.let { Uploads(app.http, it.address.base, it.token, resolver) } }
+    val macros = remember { MacroModel() }
+    ComposerFeed(composer, app.link.events)
+
+    // the side rail: projects and conversations
+    val rail = remember { RailModel() }
+    val trash = remember { TrashModel() }
+    var railSheet by remember { mutableStateOf(RailSheet.NONE) }
+    var worktreeRepo by remember { mutableStateOf<String?>(null) }
+    var sessionSheet by remember { mutableStateOf(SessionSheet.NONE) }
+    var forking by remember { mutableStateOf<ForkPoint?>(null) }
+    // the fork's message lands in the new branch, not as a draft of the old one
+    LaunchedEffect(conv.state.sessionFile) {
+        composer.prefill?.let { composer.field = TextFieldValue(it, TextRange(it.length)); composer.prefill = null }
+    }
+    val drawer = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val api = remember(creds) { creds?.let { BridgeApi(app.http, it.address.base, it.token) } }
+    // a rename, a turn that ended, another project: the lists may be old
+    LaunchedEffect(conv.state.sessionName, conv.state.running, conv.cwd, conv.state.recent) { rail.stale() }
+
+    // what commands reach: notes in the chat, confirmations, the jump to a waiting approval
+    val notes = remember { LocalNotes() }
+    val pend = remember { PendRequest() }
+    var confirm by remember { mutableStateOf<Confirm?>(null) }
+    val res = LocalContext.current.resources
+    val convNow by rememberUpdatedState(conv)
+    val linked by rememberUpdatedState(view is LinkView.Fine)
+    composer.commands = {
+        CmdContext(
+            state = convNow.state, cwd = convNow.cwd, linked = linked, send = app.link::send,
+            note = { notes.add(it, convNow.items.lastOrNull()?.id) },
+            confirm = { confirm = it }, pend = pend::ask, strings = res::getString,
+            tree = { sessionSheet = SessionSheet.TREE }, fork = { sessionSheet = SessionSheet.FORK },
+        )
+    }
+    LaunchedEffect(conv.cwd) { notes.clear() }
+    LaunchedEffect(app.link.events) {
+        app.link.events.collect { m ->
+            when (m) {
+                is ServerMessage.Cleared -> { notes.clear(); rail.stale() }
+                // a note in the chat, not a raw alert (web)
+                is ServerMessage.Rpc -> when (m.command) {
+                    "get_last_assistant_text" ->
+                        notes.add(m.data.str("text")?.takeIf { it.isNotEmpty() } ?: "—", convNow.items.lastOrNull()?.id)
+                    "prompts_list" -> {
+                        macros.onList(m.data)
+                        m.data.str("error")?.let { notes.add(it, convNow.items.lastOrNull()?.id) }
+                    }
+                    "prompt_run" -> m.data.str("error")?.let { notes.add(it, convNow.items.lastOrNull()?.id) }
+                    // the tree kept the deleted one: everything is fetched again
+                    "delete_session" -> if (m.data.str("error") == null) rail.dropAll()
+                    "restore_session", "purge_session" -> {
+                        val err = m.data.str("error")
+                        if (err == null) {
+                            m.data.str("path")?.let(trash::drop)
+                            if (m.command == "restore_session") rail.dropAll()     // back in the tree
+                        } else notes.add(res.getString(R.string.restore_fail), convNow.items.lastOrNull()?.id)
+                    }
+                    else -> Unit
+                }
+                else -> Unit
+            }
+        }
+    }
+    confirm?.let { q -> ConfirmDialog(q) { confirm = null } }
+    MacroSheet(macros, app.link::send)
+    val items = remember(conv.items, notes.list.toList()) { notes.merge(conv.items) }
     val readout = remember { ReadoutModel() }
     ReadoutFeed(readout, app.link.events) { app.link.conversation.value }
     // the readout appears with the first turn and then stays (web: barShown)
     var barShown by remember { mutableStateOf(false) }
     if (conv.state.running && !conv.state.waiting) barShown = true
 
+    val closeRail: () -> Unit = { scope.launch { drawer.close() } }
+    val railActs = RailActions(
+        send = app.link::send, confirm = { confirm = it }, strings = res::getString, close = closeRail,
+        addProject = { closeRail(); railSheet = RailSheet.BROWSE },
+        search = { closeRail(); railSheet = RailSheet.SEARCH },
+        trash = { closeRail(); trash.reload(); railSheet = RailSheet.TRASH },
+        worktrees = { worktreeRepo = it },
+    )
+    when (railSheet) {
+        RailSheet.SEARCH -> SearchSheet(api, conv.state.home, railActs) { railSheet = RailSheet.NONE }
+        RailSheet.TRASH -> TrashSheet(api, trash, railActs) { railSheet = RailSheet.NONE }
+        RailSheet.BROWSE -> BrowseSheet(api, conv.state.home, app.link::request, app.link::send, { confirm = it }, res::getString) {
+            railSheet = RailSheet.NONE
+        }
+        RailSheet.NONE -> Unit
+    }
+    val pickFork: (ForkPoint) -> Unit = { sessionSheet = SessionSheet.NONE; forking = it }
+    when (sessionSheet) {
+        SessionSheet.TREE -> TreeSheet(app.link::request, pickFork) { sessionSheet = SessionSheet.NONE }
+        SessionSheet.FORK -> ForkPicker(app.link::request, pickFork) { sessionSheet = SessionSheet.NONE }
+        SessionSheet.NONE -> Unit
+    }
+    forking?.let { p ->
+        ForkConfirm(p, onDismiss = { forking = null }) { trashOriginal ->
+            if (app.link.send(forkMessage(p, trashOriginal))) composer.prefill = p.text
+        }
+    }
+    worktreeRepo?.let { repo ->
+        WorktreeSheet(repo, conv.state.home, app.link::request, app.link::send, { confirm = it }, res::getString) { worktreeRepo = null }
+    }
+    ModalNavigationDrawer(
+        drawerState = drawer,
+        gesturesEnabled = conv.ready,
+        scrimColor = c.veil,
+        drawerContent = {
+            ModalDrawerSheet(
+                Modifier.fillMaxWidth(0.82f).widthIn(max = 320.dp),
+                drawerContainerColor = c.surface, drawerShape = RectangleShape, windowInsets = WindowInsets(0),
+            ) {
+                RailContent(conv.state, rail, api, drawer.targetValue == DrawerValue.Open, railActs)
+            }
+        },
+    ) {
     Column(Modifier.fillMaxSize().background(c.panel)) {
-        Header(conv, view, onLogOut = logOut)
+        Header(conv, view, onLogOut = logOut, onRail = { scope.launch { drawer.open() } })
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             AnimatedContent(view is LinkView.Lost || view is LinkView.Refused,
                 transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "body") { blocked ->
@@ -122,20 +285,29 @@ fun HomeScreen(app: AppContainer) {
                     )
                     !conv.ready -> Box(Modifier.fillMaxSize())
                     conv.cwd.isEmpty() -> Hint(R.string.no_project_body)
-                    conv.items.isEmpty() -> Hint(R.string.empty_chat)
+                    items.isEmpty() -> Hint(R.string.empty_chat)
                     else -> {
-                        val creds by app.credentials.current.collectAsStateWithLifecycle()
                         val links = remember(creds) { creds?.let { MediaLinks(it.address.base, it.token) } }
-                        CompositionLocalProvider(LocalMedia provides links) {
-                            LightboxHost { ChatList(conv, Modifier.fillMaxSize()) }
+                        CompositionLocalProvider(LocalMedia provides links, LocalSend provides app.link::send, LocalSubmit provides { composer.submit(it) }) {
+                            val nothing = stringResource(R.string.nothing_waiting)
+                            LightboxHost {
+                                ChatList(conv, items, pend, { notes.add(nothing, conv.items.lastOrNull()?.id) }, Modifier.fillMaxSize())
+                            }
                         }
                     }
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp)) {
+        // the footer is a sheet: surface, a hairline on top, round top corners (web: footer::before)
+        Column(
+            Modifier.fillMaxWidth().footerSheet(c.surface, c.rule)
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                .padding(start = 14.dp, end = 14.dp, top = 9.dp, bottom = 9.dp),
+        ) {
             ReadoutBar(conv.state, readout, appLang(), now, shown = barShown && conv.ready)
+            Composer(conv, composer, { macros.show(app.link::send) }, Modifier.weight(1f, fill = false))
         }
+    }
     }
 }
 
@@ -148,7 +320,7 @@ private fun Hint(text: Int) {
 }
 
 @Composable
-private fun Header(conv: Conversation, view: LinkView, onLogOut: () -> Unit) {
+private fun Header(conv: Conversation, view: LinkView, onLogOut: () -> Unit, onRail: () -> Unit) {
     val c = Pi.colors
     var menu by remember { mutableStateOf(false) }
     val project = conv.cwd.trimEnd('/', '\\').substringAfterLast('/').substringAfterLast('\\')
@@ -159,10 +331,13 @@ private fun Header(conv: Conversation, view: LinkView, onLogOut: () -> Unit) {
     }
     Row(
         Modifier.fillMaxWidth().background(c.plate).statusBarsPadding()
-            .padding(start = 20.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+            .padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        IconButton(onClick = onRail, enabled = conv.ready) {
+            Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.rail_projects), tint = c.dim)
+        }
+        Column(Modifier.weight(1f).padding(start = 4.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = if (conv.ready) c.ink else c.dim,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             // the link state replaces the project line, never covers the chat (JP's call on the web)
@@ -212,3 +387,29 @@ private fun Notice(title: Int, body: Int, action: Int, onAction: () -> Unit) {
         ) { Text(stringResource(action), fontWeight = FontWeight.SemiBold) }
     }
 }
+
+/** Surface with an 18 dp top-rounded hairline along the top edge only. */
+private fun Modifier.footerSheet(fill: androidx.compose.ui.graphics.Color, line: androidx.compose.ui.graphics.Color) =
+    drawBehind {
+        val r = 18.dp.toPx()
+        val w = 1.dp.toPx()
+        val shape = androidx.compose.ui.graphics.Path().apply {
+            moveTo(0f, size.height)
+            lineTo(0f, r)
+            quadraticTo(0f, 0f, r, 0f)
+            lineTo(size.width - r, 0f)
+            quadraticTo(size.width, 0f, size.width, r)
+            lineTo(size.width, size.height)
+            close()
+        }
+        drawPath(shape, fill)
+        val edge = androidx.compose.ui.graphics.Path().apply {
+            moveTo(0f, r + w)
+            lineTo(0f, r)
+            quadraticTo(0f, 0f, r, 0f)
+            lineTo(size.width - r, 0f)
+            quadraticTo(size.width, 0f, size.width, r)
+            lineTo(size.width, r + w)
+        }
+        drawPath(edge, line, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+    }

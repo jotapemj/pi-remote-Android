@@ -29,6 +29,25 @@ data class BridgeState(val raw: JsonObject = JsonObject(emptyMap())) {
     /** A running `subagent` tool, for the second readout line. */
     val sub: Subagent? get() = raw.obj("sub")?.let(::Subagent)
 
+    /** Waiting for the stop summary: the send button shows a ring. */
+    val summarizing: Boolean get() = raw.bool("summarizing")
+
+    /** Messages pi holds for after the turn. */
+    val followUps: Int get() = raw.obj("queue")?.arr("followUp")?.size ?: 0
+
+    /** A trusted project with its own model or thinking: they are the project's. */
+    val projectProvenance: Boolean get() {
+        if (!raw.bool("projTrusted")) return false
+        val ps = raw.obj("projSettings") ?: return false
+        return !ps.str("defaultModel").isNullOrEmpty() || !ps.str("defaultThinkingLevel").isNullOrEmpty()
+    }
+
+    /** Known project folders, newest first. */
+    val recent: List<Project> get() = raw.arr("recent")?.mapNotNull { (it as? JsonObject)?.let(::Project) }.orEmpty()
+
+    /** The PC user's home, to show paths as ~ (never sent back). */
+    val home: String? get() = raw.str("home")
+
     fun withoutSessionName(): BridgeState = copy(raw = raw.with("sessionName", JsonNull))
 }
 
@@ -48,4 +67,10 @@ data class Subagent(val raw: JsonObject) {
     val done: Long get() = raw.long("done") ?: 0
     val t0: Long? get() = raw.long("t0")
     val ctx: Long? get() = raw.long("ctx")
+}
+
+/** `state.recent[]`: a project folder. */
+data class Project(val raw: JsonObject) {
+    val path: String get() = raw.str("path") ?: ""
+    val name: String get() = raw.str("name") ?: path
 }

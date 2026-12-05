@@ -584,44 +584,19 @@ fun NoteRow(item: Item) {
     }
 }
 
-/** Follow-up rows from the bridge. Sending them comes with the composer. */
+/** Follow-up rows from the bridge: a tap sends that message (web: .sug). */
 @Composable
 fun SuggestRows(item: Item) {
     val c = Pi.colors
+    val submit = com.jotapeveloper.piremote.ui.composer.LocalSubmit.current
     val rows = item.data.arr("items")?.mapNotNull { (it as? JsonPrimitive)?.content }.orEmpty()
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
         for (r in rows) {
-            Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(painterResource(R.drawable.ic_subdir), null, Modifier.size(16.dp), tint = c.faint)
-                Text(r, style = Prose13, color = c.dim)
+            Row(Modifier.fillMaxWidth().pressable(r) { submit(r) }.padding(vertical = 7.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(painterResource(R.drawable.ic_subdir), null, Modifier.padding(top = 1.dp).size(18.dp), tint = c.faint)
+                Text(r, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 21.75.sp), color = c.dim)
             }
-        }
-    }
-}
-
-/** Permission and questions: read only for now; answering them comes in the next phase. */
-@Composable
-fun AskCard(item: Item) {
-    val c = Pi.colors
-    val d = item.data
-    val title = d.str("title").orEmpty().lines().firstOrNull { it.isNotBlank() }.orEmpty()
-    val answered = d.str("answered")
-    val expired = d.bool("expired")
-    val closed = answered != null || expired
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.surface)
-            .border(1.dp, if (closed) c.rule else c.amber, RoundedCornerShape(14.dp)).padding(13.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(stringResource(R.string.ask_asking).uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 1.1.sp),
-            fontWeight = FontWeight.Bold, color = c.amber)
-        if (title.isNotEmpty()) Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = c.ink)
-        d.str("detail")?.takeIf { it.isNotBlank() }?.let { Pre(it) }
-        if (closed) {
-            Text(
-                if (expired) stringResource(R.string.ask_expired) else stringResource(R.string.ask_answered) + ": " + answered,
-                style = Prose13, color = if (expired) c.faint else if (d.bool("cancelled")) c.coral else c.mint,
-            )
         }
     }
 }
