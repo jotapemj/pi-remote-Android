@@ -114,7 +114,8 @@ fun PlusMenu(open: Boolean, onDismiss: () -> Unit, onPick: (PlusAction) -> Unit)
                 IntOffset(anchorBounds.left - gap / 2, anchorBounds.top - popupContentSize.height - gap * 2)
         }
     }
-    Popup(place, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
+    // not focusable: a focusable popup takes the window's focus and the keyboard closes
+    Popup(place, onDismissRequest = onDismiss, properties = PopupProperties(focusable = false, dismissOnClickOutside = true)) {
         AnimatedVisibility(state,
             enter = fadeIn(tween(160)) + scaleIn(tween(180, easing = PiEase), 0.96f, TransformOrigin(0f, 1f)),
             exit = fadeOut(tween(140)) + scaleOut(tween(160, easing = PiEase), 0.96f, TransformOrigin(0f, 1f))) {

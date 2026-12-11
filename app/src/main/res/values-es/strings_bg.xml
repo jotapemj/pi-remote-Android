@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel_turn">Turno en marcha</string>
+    <string name="notif_channel_ask">Preguntas de pi</string>
+    <string name="notif_channel_done">Turnos terminados</string>
+    <string name="notif_working">pi está trabajando</string>
+    <string name="notif_waiting">pi te está esperando</string>
+    <string name="notif_done">pi ha terminado</string>
+    <string name="notif_open">Abrir</string>
+    <string name="notif_reply">Responder</string>
+    <string name="notif_answered">Respuesta enviada</string>
+    <string name="bg_run_1">1 tarea en ejecución</string>
+    <string name="bg_run_n">%1$s tareas en ejecución</string>
+    <string name="bg_watch_1">Supervisando 1 comando</string>
+    <string name="bg_watch_n">Supervisando %1$s comandos</string>
+    <string name="bg_tasks">Tareas en segundo plano</string>
+    <string name="bg_none">No hay tareas en segundo plano en este proyecto.</string>
+    <string name="bg_run_sec">En ejecución</string>
+    <string name="bg_done_sec">Finalizadas %1$s</string>
+    <string name="bg_stop">Parar</string>
+    <string name="bg_stop_q">¿Parar la tarea #%1$s?</string>
+    <string name="bg_task_n">Tarea #%1$s</string>
+    <string name="bg_desc">Descripción</string>
+    <string name="bg_cmd">Comando</string>
+    <string name="bg_events">Eventos</string>
+    <string name="bg_out">Salida</string>
+    <string name="bg_no_out">Aún sin salida.</string>
+    <string name="bg_watching">supervisando · %1$s · %2$s eventos</string>
+    <string name="bg_running">en marcha · %1$s</string>
+    <string name="bg_expired_s">tiempo de vigilancia agotado</string>
+    <string name="bg_noisy_s">parada: demasiados eventos</string>
+    <string name="bg_done_s">terminada</string>
+    <string name="bg_failed_s">falló (código %1$s)</string>
+    <string name="bg_killed_s">parada</string>
+    <string name="bg_exec">Ejecutando</string>
+    <string name="bg_watch_exec">Supervisando</string>
+    <string name="bg_bg">En segundo plano</string>
+</resources>

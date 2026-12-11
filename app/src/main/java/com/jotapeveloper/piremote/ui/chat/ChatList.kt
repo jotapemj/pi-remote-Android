@@ -1,5 +1,6 @@
 package com.jotapeveloper.piremote.ui.chat
 
+import com.jotapeveloper.piremote.data.Behaviour
 import com.jotapeveloper.piremote.ui.common.edgeFade
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -54,7 +55,12 @@ import kotlinx.coroutines.launch
 @Composable
 fun ChatList(conv: Conversation, items: List<Item>, pend: PendRequest, onNothingWaiting: () -> Unit, modifier: Modifier = Modifier) {
     val running = conv.state.running
-    val rows = remember(items, running) { buildRows(items, running) }
+    val b = LocalBehaviour.current
+    // reasoning and suggestions only when wanted (the run label then doesn't count the thinking)
+    val shown = remember(items, b.showThinking, b.suggest) {
+        items.filter { (b.showThinking || it.kind != Kind.THINKING) && (b.suggest || it.kind != Kind.SUGGEST) }
+    }
+    val rows = remember(shown, running) { buildRows(shown, running) }
     val reversed = remember(rows) { rows.asReversed() }
     // copy and tokens go once, under the last finished reply, when the turn is over
     val actionsOn = remember(items, running) {

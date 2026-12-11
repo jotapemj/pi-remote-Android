@@ -1,5 +1,6 @@
 package com.jotapeveloper.piremote.ui.rail
 
+import com.jotapeveloper.piremote.ui.common.LocalSheetClose
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -84,7 +85,7 @@ fun TreeSheet(request: suspend (String, Map<String, Any?>) -> JsonObject, onFork
         data = runCatching { request("session_tree", emptyMap()) }.getOrElse { buildJsonObject { put("error", it.message ?: "—") } }
     }
     FullSheet(onDismiss) {
-        BackBar(onDismiss) { Title(stringResource(R.string.sess_tree)) }
+        BackBar(LocalSheetClose.current) { Title(stringResource(R.string.sess_tree)) }
         val d = data
         val rows = d?.arr("rows")?.mapNotNull { (it as? JsonObject)?.let(::TreeRow) }.orEmpty()
         val msg = when {
@@ -145,7 +146,7 @@ private fun TreeNode(r: TreeRow, onClick: () -> Unit) {
             .background(if (r.user) c.amber else c.dim))
         Column(Modifier.weight(1f)) {
             if (r.branch) Text(stringResource(R.string.tree_branch).uppercase(), Modifier.padding(bottom = 2.dp),
-                style = MonoData.copy(fontSize = 10.sp, lineHeight = 12.sp, letterSpacing = 0.4.sp), fontWeight = FontWeight.Medium, color = c.faint)
+                style = MonoData.copy(fontSize = 12.sp, lineHeight = 14.sp, letterSpacing = 0.4.sp), fontWeight = FontWeight.Medium, color = c.faint)
             Text(r.text, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 color = when { !r.active -> c.faint; r.user -> c.ink; else -> c.dim })
         }
@@ -165,7 +166,7 @@ fun ForkPicker(request: suspend (String, Map<String, Any?>) -> JsonObject, onFor
         }.orEmpty()
     }
     FullSheet(onDismiss) {
-        BackBar(onDismiss) { Title(stringResource(R.string.fork_from)) }
+        BackBar(LocalSheetClose.current) { Title(stringResource(R.string.fork_from)) }
         val l = list ?: return@FullSheet Text(stringResource(R.string.git_loading), Modifier.padding(20.dp), fontSize = 13.sp, color = c.faint)
         if (l.isEmpty()) return@FullSheet Text(stringResource(R.string.no_sub), Modifier.padding(20.dp), fontSize = 13.sp, color = c.faint)
         val ls = rememberLazyListState()

@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -86,6 +87,11 @@ data class Confirm(
     val ok: String? = null,
     val onOk: () -> Unit,
     val extra: Pair<String, () -> Unit>? = null,
+    /** A ticked box under the text; [onOk] then gets nothing and [onChecked] the box. */
+    val check: String? = null,
+    val onChecked: ((Boolean) -> Unit)? = null,
+    /** The OK is destructive: red. */
+    val bad: Boolean = false,
 )
 
 /** What a command can do. */
@@ -100,6 +106,9 @@ class CmdContext(
     val tree: () -> Unit,
     val fork: () -> Unit,
     val strings: (Int) -> String,
+    val aggressive: Boolean = false,
+    /** An incognito chat with messages: leaving asks on its own (the send gate). */
+    val leavingIncog: Boolean = false,
 )
 
 /** One "/command": English and Spanish hints only, as in the web. */
@@ -132,7 +141,8 @@ private fun msg(type: String, vararg kv: Pair<String, Any>) = buildJsonObject {
  */
 val COMMANDS: List<Cmd> = listOf(
     Cmd("new", "Start a new session", "Empezar una sesión nueva") {
-        confirm(Confirm(strings(R.string.cmd_new_q), strings(R.string.cmd_new_b), onOk = { send(msg("new_session")) }))
+        if (leavingIncog) send(msg("new_session"))      // the gate asks instead
+        else confirm(Confirm(strings(R.string.cmd_new_q), strings(R.string.cmd_new_b), onOk = { send(msg("new_session")) }))
     },
     Cmd("name", "Set the session name", "Poner nombre a la sesión", "label", "etiqueta") { a ->
         if (a.isNotEmpty()) send(msg("set_session_name", "name" to a))
@@ -158,7 +168,7 @@ val COMMANDS: List<Cmd> = listOf(
         if (a.isNotEmpty()) send(msg("steer", "message" to a))
     },
     // same stop as the button
-    Cmd("abort", "Stop the current turn", "Parar el turno actual") { send(msg("abort", "aggressive" to false)) },
+    Cmd("abort", "Stop the current turn", "Parar el turno actual") { send(msg("abort", "aggressive" to aggressive)) },
     Cmd("restart", "Restart pi remote", "Reiniciar pi remote") {
         if (state.running) confirm(Confirm(
             strings(R.string.restart_busy_q), strings(R.string.restart_busy_b), strings(R.string.restart_anyway),
@@ -187,6 +197,12 @@ val COMMANDS: List<Cmd> = listOf(
     },
 ).sortedBy { it.n }
 
+/** Need a project: out of a chat (list, help and typed). */
+private val NOT_IN_CHAT = setOf("bash", "changes", "files", "tasks", "project", "cwd", "sessdir", "tree", "pend", "state", "ping")
+/** Fixed title, nothing on disk: out of an incognito chat too. */
+private val NOT_IN_INCOG = setOf("name", "export", "fork")
+fun Cmd.shown(s: BridgeState) = !(s.chat && n in NOT_IN_CHAT) && !(s.incognito && n in NOT_IN_INCOG)
+
 /** In read-only mode the bridge refuses anything that acts; shown dimmed (honesty, not security). */
 private val READ_CMDS = setOf("stats", "state", "help", "cwd", "sessdir", "ping")
 fun Cmd.locked(state: BridgeState) = state.readOnly && n !in READ_CMDS
@@ -197,13 +213,13 @@ fun Cmd.locked(state: BridgeState) = state.readOnly && n !in READ_CMDS
 @Composable
 fun Palette(query: String, state: BridgeState, lang: String, onPick: (Cmd) -> Unit) {
     val c = Pi.colors
-    val shown = COMMANDS.filter { it.n.startsWith(query.lowercase()) }
+    val shown = COMMANDS.filter { it.n.startsWith(query.lowercase()) && it.shown(state) }
     val maxH = (LocalConfiguration.current.screenHeightDp * 0.52f).dp
     val head = if (query.isEmpty()) stringResource(R.string.palette_commands)
     else "${stringResource(R.string.palette_commands)} ${stringResource(R.string.palette_matching)} /$query"
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(max = maxH)) {
         Text(head.uppercase(), Modifier.padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 8.dp),
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 10.sp, letterSpacing = 1.1.sp),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 12.sp, letterSpacing = 1.1.sp),
             fontWeight = FontWeight.Bold, color = c.faint)
         if (shown.isEmpty()) {
             Text("no command matches /$query", Modifier.padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 12.dp),
@@ -245,9 +261,20 @@ fun ConfirmDialog(q: Confirm, onDismiss: () -> Unit) {
         ) {
             Text(q.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = c.ink)
             if (q.body.isNotEmpty()) Text(q.body, style = MaterialTheme.typography.bodyMedium, color = c.dim)
+            var ticked by remember { mutableStateOf(true) }
+            q.check?.let { label ->
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).pressable { ticked = !ticked },
+                    verticalAlignment = Alignment.Top) {
+                    androidx.compose.material3.Checkbox(ticked, { ticked = it }, colors = androidx.compose.material3.CheckboxDefaults.colors(
+                        checkedColor = c.amber, checkmarkColor = c.onAmber, uncheckedColor = c.dim))
+                    Text(label, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp), color = c.ink)
+                }
+            }
             Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DialogButton(q.ok ?: stringResource(R.string.ok), primary = true) { onDismiss(); q.onOk() }
-                q.extra?.let { (label, run) -> DialogButton(label, primary = false) { onDismiss(); run() } }
+                DialogButton(q.ok ?: stringResource(R.string.ok), primary = true, bad = q.bad) {
+                    onDismiss(); q.onChecked?.invoke(ticked) ?: q.onOk()
+                }
+                q.extra?.let { (label, run) -> DialogButton(label, primary = false) { onDismiss(); q.onChecked?.invoke(ticked); run() } }
                 DialogButton(stringResource(R.string.ask_cancel), primary = false, onClick = onDismiss)
             }
         }
@@ -255,17 +282,17 @@ fun ConfirmDialog(q: Confirm, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun DialogButton(text: String, primary: Boolean, onClick: () -> Unit) {
+private fun DialogButton(text: String, primary: Boolean, bad: Boolean = false, onClick: () -> Unit) {
     val c = Pi.colors
     val shape = RoundedCornerShape(12.dp)
     Box(
-        Modifier.fillMaxWidth().clip(shape).background(if (primary) c.amber else c.raise)
+        Modifier.fillMaxWidth().clip(shape).background(if (primary) (if (bad) c.coral else c.amber) else c.raise)
             .then(if (primary) Modifier else Modifier.border(1.dp, c.rule, shape))
             .pressable(text, onClick).padding(vertical = 13.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(text.replaceFirstChar { it.titlecase() }, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-            color = if (primary) c.onAmber else c.ink)
+            color = if (primary) (if (bad) androidx.compose.ui.graphics.Color.White else c.onAmber) else c.ink)
     }
 }
 

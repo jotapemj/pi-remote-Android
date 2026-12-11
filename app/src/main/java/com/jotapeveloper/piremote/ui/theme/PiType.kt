@@ -20,9 +20,9 @@ private fun variable(res: Int, vararg weights: Int) = FontFamily(
     }
 )
 
-val JakartaFamily = variable(R.font.jakarta_variable, 400, 500, 600, 700)
-val InterFamily = variable(R.font.inter_variable, 400, 500, 600, 700)
-val SourceSerifFamily = variable(R.font.source_serif_variable, 400, 500, 600, 700)
+val JakartaFamily = variable(R.font.jakarta_variable, 300, 400, 500, 600, 700)
+val InterFamily = variable(R.font.inter_variable, 300, 400, 500, 600, 700)
+val SourceSerifFamily = variable(R.font.source_serif_variable, 300, 400, 500, 600, 700)
 
 /** Data only: paths, commands, readouts, numbers. Never prose. */
 val PlexMonoFamily = FontFamily(

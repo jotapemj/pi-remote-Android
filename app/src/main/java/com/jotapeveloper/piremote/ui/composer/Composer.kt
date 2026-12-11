@@ -1,5 +1,6 @@
 package com.jotapeveloper.piremote.ui.composer
 
+import com.jotapeveloper.piremote.data.Behaviour
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -23,6 +24,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
@@ -40,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -102,6 +105,8 @@ class ComposerModel(
     private val send: (JsonObject) -> Boolean,
     private val scope: CoroutineScope,
     private val lang: () -> String,
+    private val behaviour: () -> Behaviour = { Behaviour() },
+    private val running: () -> Boolean = { false },
 ) {
     /** The box's own state: only this kind of field takes pasted images. */
     val input = TextFieldState()
@@ -123,6 +128,9 @@ class ComposerModel(
 
     /** Set by the screen: where uploads go (null before login). */
     var uploads: (() -> Uploads?)? = null
+
+    /** Something over the field (the rail closing): its animations wait to be seen. */
+    var covered: () -> Boolean = { false }
 
     /** Images and files under the field, in the order they came. */
     val attachments = mutableStateListOf<Attachment>()
@@ -192,6 +200,9 @@ class ComposerModel(
             if (files.isNotEmpty()) putJsonArray("files") { files.forEach(::add) }
             if (imageFiles.isNotEmpty()) putJsonArray("imageFiles") { imageFiles.forEach(::add) }   // each image's path
             put("lang", lang())                    // the session title, in the active language
+            val b = behaviour()
+            if (b.suggest) put("suggest", true)    // the bridge asks the model when it settles
+            if (b.autoName) put("autoname", true)  // the bridge asks the model for a name
         }
         // no link: the text and attachments stay
         if (!send(msg)) { noLink++; return false }
@@ -200,12 +211,13 @@ class ComposerModel(
         return true
     }
 
-    /** Stop; undoes the send when the model hadn't produced anything yet. */
+    /** Stop; with the summary pref a one-line summary, otherwise undoes the send when nothing came yet. */
     fun stop() {
+        val b = behaviour()
         send(buildJsonObject {
             put("type", "abort")
-            put("undo", true)
-            put("aggressive", false)
+            if (b.stopSummary && running()) put("summary", true) else put("undo", true)
+            put("aggressive", b.aggressiveAbort)
         })
     }
 
@@ -217,7 +229,7 @@ class ComposerModel(
     private fun runLine(line: String) {
         val ctx = commands?.invoke() ?: return
         val (name, arg) = Slash.parse(line) ?: return
-        val cmd = COMMANDS.firstOrNull { it.n == name }
+        val cmd = COMMANDS.firstOrNull { it.n == name && it.shown(ctx.state) }
             ?: return ctx.note("no command called /$name. type / to see the list")
         if (cmd.locked(ctx.state)) return
         if (cmd.needsArg && arg.isEmpty()) return ctx.note("/${cmd.n} <${cmd.argName(lang())}>")
@@ -288,6 +300,7 @@ fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, mod
     val enabled = conv.ready && has && !readOnly
     val typed = model.field.text.isNotBlank() || model.attachments.isNotEmpty()
     var menu by remember { mutableStateOf(false) }
+    val menuShut = remember { longArrayOf(0L) }       // when the + menu last closed
     val pick = rememberPickers(model, onMacros)
 
     // the ring lasts until the message shows up, pi starts, or 8 s
@@ -327,13 +340,44 @@ fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, mod
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
             val focus = remember { MutableInteractionSource() }
             val focused by focus.collectIsFocusedAsState()
-            val border by animateColorAsState(if (focused) c.faint else c.rule, tween(180), label = "border")
+            // incognito: the solid edge goes, a dashed one along the rounded outline
+            val incog = s.incognito
+            // dash 0..1: drawn from the top centre down both sides (out: back up).
+            // shine: the dashes come in bright and cool down to grey once closed (Claude's)
+            val dashA = remember { androidx.compose.animation.core.Animatable(if (incog) 1f else 0f) }
+            val shineA = remember { androidx.compose.animation.core.Animatable(0f) }
+            val seen = remember { booleanArrayOf(false) }
+            LaunchedEffect(incog) {
+                if (!seen[0]) { seen[0] = true; return@LaunchedEffect }      // the first look isn't a change
+                // switched from the rail: play once it's gone, not under it
+                if (model.covered()) {
+                    androidx.compose.runtime.snapshotFlow { model.covered() }.first { !it }
+                    kotlinx.coroutines.delay(60)
+                }
+                // even growth, soft at both ends (a front-loaded curve looked like a jump)
+                val ease = androidx.compose.animation.core.CubicBezierEasing(0.35f, 0f, 0.45f, 1f)
+                if (incog) {
+                    shineA.snapTo(1f)
+                    dashA.animateTo(1f, tween(650, easing = ease))
+                    // the two waves met at the bottom: their light goes out
+                    shineA.animateTo(0f, tween(475, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
+                } else {
+                    // the entry played backwards: the waves light up at the bottom and run back up
+                    shineA.animateTo(1f, tween(380, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+                    dashA.animateTo(0f, tween(520, easing = ease))      // same curve as drawing: it ends slow, not like a rewind
+                    shineA.snapTo(0f)
+                }
+            }
+            val dash = dashA.value
+            val shine = shineA.value
+            val solid by animateColorAsState(if (focused) c.faint else c.rule, tween(180), label = "border")
+            val border = solid.copy(alpha = solid.alpha * (1f - dash))
             val endPad by androidx.compose.animation.core.animateDpAsState(
                 if (btn == Btn.HIDDEN) 20.dp else 52.dp, tween(220, easing = PiEase), label = "pad",
             )
             val shape = RoundedCornerShape(26.dp)
             val maxH = (LocalConfiguration.current.screenHeightDp * 0.38f).dp
-            val style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 1.45.em, color = c.fieldInk)
+            val style = MaterialTheme.typography.bodyLarge.copy(fontSize = 13.5.sp, lineHeight = 1.45.em, color = c.fieldInk)
             BasicTextField(
                 model.input,
                 enabled = enabled, textStyle = style, cursorBrush = SolidColor(c.amber),
@@ -351,6 +395,10 @@ fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, mod
                     }
                     .graphicsLayer { alpha = if (readOnly) 0.6f else 1f }
                     .clip(shape).background(c.panel).border(1.dp, border, shape)
+                    .then(if (dash == 0f) Modifier else Modifier.drawWithContent {
+                        drawContent()
+                        drawDashes(dash, c.faint.copy(alpha = c.faint.alpha * 0.55f), c.ink, shine)
+                    })
                     .padding(start = 54.dp, end = endPad, top = 15.dp, bottom = 15.dp),
                 decorator = { inner ->
                     Box {
@@ -361,14 +409,14 @@ fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, mod
                     }
                 },
             )
-            val keyboard = LocalSoftwareKeyboardController.current
             Box(Modifier.align(Alignment.CenterStart).padding(start = 9.dp)) {
                 SlashKey(enabled, query != null || menu, Modifier) {
-                    // palette open: the key closes it; else the menu (and the keyboard goes)
+                    // palette open: the key closes it; else the menu (the keyboard stays: JP)
                     if (query != null) model.field = TextFieldValue("")
-                    else { keyboard?.hide(); menu = !menu }
+                    // the touch on the key already closed the menu (outside click): don't reopen it
+                    else if (android.os.SystemClock.uptimeMillis() - menuShut[0] > 400) menu = !menu
                 }
-                PlusMenu(menu, { menu = false }, pick)
+                PlusMenu(menu, { menu = false; menuShut[0] = android.os.SystemClock.uptimeMillis() }, pick)
             }
             SendKey(btn, Modifier.padding(end = 9.dp)) {
                 when (btn) {
@@ -462,4 +510,68 @@ private fun Meta(conv: Conversation) {
         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 14.sp), color = c.faint,
         maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End,
     )
+}
+
+
+/** Half of the rounded outline, from the top centre to the bottom centre; [dir] 1 right, -1 left. */
+private fun halfOutline(w: Float, h: Float, corner: Float, inset: Float, dir: Int): androidx.compose.ui.graphics.Path {
+    val r = minOf(corner, h / 2, w / 2) - inset                 // the field's 26 dp corners, a pill when short
+    val cx = w / 2
+    fun x(d: Float) = cx + dir * d                              // d: distance from the centre
+    val half = cx - inset
+    return androidx.compose.ui.graphics.Path().apply {
+        moveTo(cx, inset)
+        lineTo(x(half - r), inset)
+        val top = if (dir > 0) androidx.compose.ui.geometry.Rect(w - inset - 2 * r, inset, w - inset, inset + 2 * r)
+                  else androidx.compose.ui.geometry.Rect(inset, inset, inset + 2 * r, inset + 2 * r)
+        arcTo(top, -90f, 90f * dir, false)
+        lineTo(x(half), h - inset - r)
+        val bot = if (dir > 0) androidx.compose.ui.geometry.Rect(w - inset - 2 * r, h - inset - 2 * r, w - inset, h - inset)
+                  else androidx.compose.ui.geometry.Rect(inset, h - inset - 2 * r, inset + 2 * r, h - inset)
+        arcTo(bot, if (dir > 0) 0f else 180f, 90f * dir, false)
+        lineTo(cx, h - inset)
+    }
+}
+
+/**
+ * The incognito edge: 1 dp dashes (5 on, 3.5 off), [p] of each half drawn from
+ * the top centre. Each half holds a whole number of dashes and starts on half
+ * of one: the halves meet in one full dash at the top and at the bottom.
+ * Each head is a wave of light: bright at the tip, cooling behind it to
+ * [color]; [shine] scales it (gone once the waves meet at the bottom).
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDashes(
+    p: Float, color: androidx.compose.ui.graphics.Color, light: androidx.compose.ui.graphics.Color, shine: Float,
+) {
+    val sw = 1.dp.toPx()
+    val on0 = 5.dp.toPx(); val off0 = 3.5.dp.toPx()
+    val pm = androidx.compose.ui.graphics.PathMeasure()
+    for (dir in intArrayOf(1, -1)) {
+        pm.setPath(halfOutline(size.width, size.height, 26.dp.toPx(), sw / 2, dir), false)
+        val len = pm.length
+        val k = len / (maxOf(1f, kotlin.math.round(len / (on0 + off0))) * (on0 + off0))
+        val on = on0 * k; val off = off0 * k
+        // a piece [a, b] keeps the pattern of the whole half
+        fun piece(a: Float, b: Float, col: androidx.compose.ui.graphics.Color, w: Float = sw) {
+            if (b <= a) return
+            val seg = androidx.compose.ui.graphics.Path()
+            pm.getSegment(a, b, seg, true)
+            drawPath(seg, col, style = androidx.compose.ui.graphics.drawscope.Stroke(w,
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(on, off), (on / 2 + a) % (on + off))))
+        }
+        val head = len * p
+        val band = len * 0.45f                           // the wave's tail
+        val tail = maxOf(0f, head - band)
+        piece(0f, if (shine > 0f) tail else head, color)
+        if (shine > 0f) {
+            val steps = 14
+            for (i in 0 until steps) {
+                val a = head - band * (steps - i) / steps
+                val b = head - band * (steps - i - 1) / steps
+                if (b <= 0f) continue
+                val t = (i + 1f) / steps * shine           // 1 at the tip
+                piece(maxOf(0f, a), b, androidx.compose.ui.graphics.lerp(color, light, t * t), sw * (1f + 0.35f * t))
+            }
+        }
+    }
 }

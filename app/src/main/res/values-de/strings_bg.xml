@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel_turn">Laufender Durchgang</string>
+    <string name="notif_channel_ask">Fragen von pi</string>
+    <string name="notif_channel_done">Beendete Durchgänge</string>
+    <string name="notif_working">pi arbeitet</string>
+    <string name="notif_waiting">pi wartet auf dich</string>
+    <string name="notif_done">pi ist fertig</string>
+    <string name="notif_open">Öffnen</string>
+    <string name="notif_reply">Antworten</string>
+    <string name="notif_answered">Antwort gesendet</string>
+    <string name="bg_run_1">1 Aufgabe läuft</string>
+    <string name="bg_run_n">%1$s Aufgaben laufen</string>
+    <string name="bg_watch_1">Überwacht 1 Befehl</string>
+    <string name="bg_watch_n">Überwacht %1$s Befehle</string>
+    <string name="bg_tasks">Hintergrundaufgaben</string>
+    <string name="bg_none">Keine Hintergrundaufgaben in diesem Projekt.</string>
+    <string name="bg_run_sec">Laufend</string>
+    <string name="bg_done_sec">Beendet %1$s</string>
+    <string name="bg_stop">Stoppen</string>
+    <string name="bg_stop_q">Aufgabe #%1$s stoppen?</string>
+    <string name="bg_task_n">Aufgabe #%1$s</string>
+    <string name="bg_desc">Beschreibung</string>
+    <string name="bg_cmd">Befehl</string>
+    <string name="bg_events">Ereignisse</string>
+    <string name="bg_out">Ausgabe</string>
+    <string name="bg_no_out">Noch keine Ausgabe.</string>
+    <string name="bg_watching">überwacht · %1$s · %2$s Ereignisse</string>
+    <string name="bg_running">läuft · %1$s</string>
+    <string name="bg_expired_s">Überwachungszeit abgelaufen</string>
+    <string name="bg_noisy_s">gestoppt: zu viele Ereignisse</string>
+    <string name="bg_done_s">fertig</string>
+    <string name="bg_failed_s">fehlgeschlagen (Code %1$s)</string>
+    <string name="bg_killed_s">gestoppt</string>
+    <string name="bg_exec">Läuft</string>
+    <string name="bg_watch_exec">Überwacht</string>
+    <string name="bg_bg">Im Hintergrund</string>
+</resources>

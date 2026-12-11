@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice (web strings). -->
+<resources>
+    <string name="vo_voice">Voix</string>
+    <string name="vo_tts_read">Lire à voix haute</string>
+    <string name="vo_tts_kind">Type de voix</string>
+    <string name="vo_tts_female">Féminine</string>
+    <string name="vo_tts_male">Masculine</string>
+    <string name="vo_tts_speed">Vitesse</string>
+    <string name="vo_tts_dl_t">Télécharger la voix</string>
+    <string name="vo_tts_dl_b">Le modèle vocal Kokoro (~360 Mo) et le paquet kokoro-onnx sont téléchargés sur ce PC. La voix est générée sur ce PC.</string>
+    <string name="vo_tts_on_v">Activée</string>
+    <string name="vo_tts_off_v">Désactivée</string>
+    <string name="vo_tts_stop">Arrêter</string>
+    <string name="vo_tts_fail">Lecture à voix haute impossible</string>
+    <string name="vo_tts_inst_fail">Installation de la voix impossible</string>
+    <string name="vo_download">Télécharger</string>
+</resources>

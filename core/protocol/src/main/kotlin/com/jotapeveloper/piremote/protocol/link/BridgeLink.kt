@@ -142,20 +142,30 @@ class BridgeLink(
         }
     }
 
+    /**
+     * Asked before every [send]: false holds the message (the app asks the
+     * user first, then calls [sendNow]). A held message counts as taken.
+     */
+    @Volatile var gate: ((JsonObject) -> Boolean)? = null
+
     /** Fire and forget. False when there is no open socket. */
-    fun send(message: JsonObject): Boolean = ws?.send(message.toString()) ?: false
+    fun send(message: JsonObject): Boolean = if (gate?.invoke(message) == false) true else sendNow(message)
+
+    /** Past the [gate]. */
+    fun sendNow(message: JsonObject): Boolean = ws?.send(message.toString()) ?: false
 
     /**
      * Command with an answer: waits for the `rpc` reply named [type].
-     * The bridge matches by name only, like the web client.
+     * The bridge matches by name only, like the web client. [timeoutMs]
+     * grows for work that takes minutes (a package install).
      */
-    suspend fun request(type: String, fields: Map<String, Any?> = emptyMap()): JsonObject {
+    suspend fun request(type: String, fields: Map<String, Any?> = emptyMap(), timeoutMs: Long = timing.requestTimeoutMs): JsonObject {
         val waiter = CompletableDeferred<JsonObject>()
         val entry = type to waiter
         withContext(confined) { waiters += entry }
         try {
             if (!send(command(type, fields))) throw LinkDownException()
-            return withTimeout(timing.requestTimeoutMs) { waiter.await() }
+            return withTimeout(timeoutMs) { waiter.await() }
         } finally {
             withContext(NonCancellable + confined) { waiters.remove(entry) }
         }

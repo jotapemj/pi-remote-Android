@@ -54,4 +54,14 @@
     <string name="fork_trash">Envoyer la conversation d\'origine à la corbeille</string>
     <string name="fork_do">Bifurquer</string>
     <string name="fork_from">Bifurquer depuis un message</string>
+    <string name="new_chat">Nouveau chat</string>
+    <string name="chats_head">Chats</string>
+    <string name="see_all">Tout voir</string>
+    <string name="chat_kind">Chat</string>
+    <string name="incog_chat">Chat incognito</string>
+    <string name="cut_q">Un tour est en cours</string>
+    <string name="cut_b">Changer maintenant l’interrompt.</string>
+    <string name="incog_q">Quitter le chat incognito ?</string>
+    <string name="incog_b">Cette conversation sera supprimée.</string>
+    <string name="incog_ok">Supprimer</string>
 </resources>

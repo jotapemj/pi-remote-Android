@@ -1,5 +1,6 @@
 package com.jotapeveloper.piremote.ui.rail
 
+import com.jotapeveloper.piremote.ui.common.LocalSheetClose
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -93,7 +94,8 @@ fun WorktreeSheet(
         if (error == null) gen++
     }
     FullSheet(onDismiss) {
-        BackBar(onDismiss) {
+        val close = LocalSheetClose.current
+        BackBar(close) {
             Text(stringResource(R.string.worktrees).replaceFirstChar { it.titlecase() }, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                 color = c.ink)
         }
@@ -128,7 +130,7 @@ fun WorktreeSheet(
                     Row(
                         Modifier.fillMaxWidth().clip(shape).background(c.raise).border(1.dp, c.rule, shape)
                             .combinedClickable(onClick = {
-                                onDismiss()
+                                close()
                                 if (!w.current) send(buildJsonObject { put("type", "open_project"); put("path", w.path) })
                             }, onLongClick = { if (!w.main) menu = true })
                             .padding(horizontal = 14.dp, vertical = 11.dp),
@@ -138,14 +140,14 @@ fun WorktreeSheet(
                         Column(Modifier.weight(1f)) {
                             Text(w.branch ?: stringResource(R.string.wt_detached), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                                 color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(Paths.tilde(w.path, home), style = MonoData.copy(fontSize = 11.sp), color = c.faint, maxLines = 1,
+                            Text(Paths.tilde(w.path, home), style = MonoData.copy(fontSize = 13.sp), color = c.faint, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis)
                         }
                         val tag = when { w.current -> R.string.wt_open; w.main -> R.string.wt_main; else -> null }
                         if (tag != null) {
                             val ts = RoundedCornerShape(4.dp)
                             Text(stringResource(tag), Modifier.border(1.dp, if (w.current) c.mint else c.rule, ts).padding(horizontal = 6.dp, vertical = 3.dp),
-                                style = MonoData.copy(fontSize = 10.sp), color = if (w.current) c.mint else c.faint)
+                                style = MonoData.copy(fontSize = 12.sp), color = if (w.current) c.mint else c.faint)
                         }
                     }
                     DropdownMenu(menu, { menu = false }, containerColor = c.surface, shape = RoundedCornerShape(12.dp)) {

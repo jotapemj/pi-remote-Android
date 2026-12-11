@@ -1,5 +1,11 @@
 package com.jotapeveloper.piremote.ui.rail
 
+import com.jotapeveloper.piremote.ui.common.pressPoint
+import com.jotapeveloper.piremote.ui.common.PressItem
+import com.jotapeveloper.piremote.ui.common.PressMenuState
+import com.jotapeveloper.piremote.ui.common.PressMenu
+import androidx.compose.material3.LocalTextStyle
+import com.jotapeveloper.piremote.ui.common.MarqueeText
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.jotapeveloper.piremote.ui.common.edgeFade
 import androidx.compose.animation.AnimatedVisibility
@@ -19,6 +25,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,8 +33,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -107,15 +112,18 @@ class BridgeApi(private val http: OkHttpClient, private val base: HttpUrl, priva
     suspend fun trash(): List<SessionRef>? =
         get("api/trash")?.arr("results")?.mapNotNull { (it as? JsonObject)?.let(SessionRef::of) }
 
-    /** Empty q: the newest conversations across projects. */
-    suspend fun search(q: String = ""): List<SessionRef>? =
-        get("api/search", "q" to q)?.arr("results")?.mapNotNull { (it as? JsonObject)?.let(SessionRef::of) }
+    /** Empty q: the newest conversations across projects. scope "chats": only chats, up to 500. */
+    suspend fun search(q: String = "", scope: String = ""): List<SessionRef>? =
+        get("api/search", *(listOf("q" to q) + listOfNotNull(scope.takeIf { it.isNotEmpty() }?.let { "scope" to it })).toTypedArray())
+            ?.arr("results")?.mapNotNull { (it as? JsonObject)?.let(SessionRef::of) }
 }
 
 /** What the rail shows; old lists stay up while new ones load (no flash of "loading"). */
 @Stable
 class RailModel {
     var recents by mutableStateOf<List<SessionRef>>(emptyList())
+    /** The newest chats; more than 5 brings "see all". */
+    var chats by mutableStateOf<List<SessionRef>>(emptyList())
     val sessions = mutableStateMapOf<String, List<SessionRef>>()
     var openProject by mutableStateOf("")
     /** Bumped when lists may be old: a turn ended, a delete, a rename... */
@@ -129,6 +137,7 @@ class RailModel {
 
     suspend fun refresh(api: BridgeApi) {
         api.search()?.let { recents = it.take(4) }
+        api.search(scope = "chats")?.let { chats = it }
         openProject.takeIf { it.isNotEmpty() }?.let { p -> api.sessions(p)?.let { sessions[p] = it } }
     }
 
@@ -156,21 +165,46 @@ class RailActions(
     val confirm: (Confirm) -> Unit,
     val strings: (Int) -> String,
     val close: () -> Unit,
+    val state: () -> BridgeState,
+    /** An incognito chat with messages: the send gate asks instead of the turn warning. */
+    val leavingIncog: () -> Boolean,
     val addProject: () -> Unit,
     val search: () -> Unit,
+    val searchChats: () -> Unit,
     val trash: () -> Unit,
     val worktrees: (String) -> Unit,
 ) {
-    fun open(s: SessionRef) { close(); send(msg("open_project", "path" to s.cwd, "session" to s.path)) }
+    /** Another conversation relaunches pi: a running turn is cut, so it asks first. */
+    private fun guard(go: () -> Unit) {
+        if (state().running && !leavingIncog()) confirm(Confirm(strings(R.string.cut_q), strings(R.string.cut_b), onOk = go)) else go()
+    }
+
+    fun open(s: SessionRef) { close(); guard { send(msg("open_project", "path" to s.cwd, "session" to s.path)) } }
 
     /** In the open project pi is alive: a new session; elsewhere, opening the project starts one. */
     fun newSession(project: String, cwd: String) {
         close()
-        send(if (project == cwd) msg("new_session") else msg("open_project", "path" to project))
+        if (project == cwd) send(msg("new_session")) else guard { send(msg("open_project", "path" to project)) }
     }
 
+    /** A chat; incognito isn't saved. Same mode already open: a new session in the same pi. */
+    fun newChat(incognito: Boolean) {
+        close()
+        val st = state()
+        if (st.chat && st.incognito == incognito) { send(msg("new_session")); return }
+        if (st.chatDir.isEmpty()) return
+        guard { send(buildJsonObject { put("type", "open_project"); put("path", st.chatDir); put("incognito", incognito) }) }
+    }
+
+    /** Where a conversation lives: its project's name, or "Chat". */
+    fun place(cwd: String): String = if (state().isChat(cwd)) strings(R.string.chat_kind) else Paths.name(cwd)
+
     fun delete(s: SessionRef) = confirm(Confirm(strings(R.string.delete_session_q), strings(R.string.delete_session_b),
-        strings(R.string.delete_session), onOk = { send(msg("delete_session", "path" to s.path)) }))
+        strings(R.string.delete_session), onOk = {
+            // the open one: a new session takes its place, so the rail goes to show its greeting
+            if (s.path == state().sessionFile) close()
+            send(msg("delete_session", "path" to s.path))
+        }))
 
     fun forget(p: Project) = confirm(Confirm(strings(R.string.remove_project_q), strings(R.string.remove_project_b),
         strings(R.string.remove_project), onOk = { send(msg("forget_project", "path" to p.path)) }))
@@ -185,16 +219,34 @@ fun RailContent(state: BridgeState, model: RailModel, api: BridgeApi?, open: Boo
     Column(Modifier.fillMaxHeight().statusBarsPadding().padding(start = 11.dp, end = 11.dp, top = 15.dp)) {
         Text("pi remote", Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 15.dp),
             style = MonoData.copy(fontSize = 20.sp, lineHeight = 24.sp), fontWeight = FontWeight.SemiBold, color = c.ink)
-        // with no projects, adding one is THE action; then it steps back
-        TopButton(R.drawable.ic_add, stringResource(R.string.add_project), solid = projects.isEmpty(), onClick = act.addProject)
+        // a new chat is THE action; the ghost beside it opens one that isn't saved
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TopButton(R.drawable.ic_kind_chat, stringResource(R.string.new_chat), solid = true, Modifier.weight(1f)) { act.newChat(false) }
+            GhostButton(state.incognito) { act.newChat(true) }
+        }
+        TopButton(R.drawable.ic_add, stringResource(R.string.add_project), solid = false, Modifier.padding(top = 8.dp), act.addProject)
         TopButton(R.drawable.ic_search, stringResource(R.string.search_conv), solid = false, Modifier.padding(top = 8.dp), act.search)
         val ls = rememberLazyListState()
+        // every opening starts at the top, never where the last one was left
+        LaunchedEffect(open) { if (open) ls.scrollToItem(0) }
         LazyColumn(Modifier.weight(1f).padding(top = 20.dp).edgeFade(ls), ls) {
+            // the anchor: lists that load late go in under it, so the top stays the top
+            item("top") { Box(Modifier.fillMaxWidth().height(1.dp)) }
             if (model.recents.isNotEmpty()) {
                 item("hr") { Head(stringResource(R.string.rail_recent)) }
+                // projects and chats mixed: the icon says which (only here)
                 items(model.recents, key = { "r:" + it.path }) { s ->
-                    SessionRow(s, Paths.name(s.cwd) + "  ·  " + whenText(s.mtime), indent = false, act)
+                    val chat = state.isChat(s.cwd)
+                    SessionRow(s, act.place(s.cwd) + "  ·  " + whenText(s.mtime), indent = false, act,
+                        kind = if (chat) R.drawable.ic_kind_chat else R.drawable.ic_kind_code)
                 }
+            }
+            if (model.chats.isNotEmpty()) {
+                item("hc") { Head(stringResource(R.string.chats_head)) }
+                items(model.chats.take(5), key = { "c:" + it.path }) { s ->
+                    SessionRow(s, whenText(s.mtime), indent = false, act, current = s.path == state.sessionFile)
+                }
+                if (model.chats.size > 5) item("ca") { SeeAll(act.searchChats) }
             }
             if (projects.isNotEmpty()) item("hp") { Head(stringResource(R.string.rail_projects)) }
             for (p in projects) {
@@ -216,21 +268,42 @@ private fun TopButton(icon: Int, label: String, solid: Boolean, modifier: Modifi
     val c = Pi.colors
     val shape = RoundedCornerShape(10.dp)
     Row(
-        modifier.fillMaxWidth().clip(shape).background(if (solid) c.amber else Color.Transparent)
+        modifier.fillMaxWidth().height(44.dp).clip(shape).background(if (solid) c.amber else Color.Transparent)
             .then(if (solid) Modifier else Modifier.border(1.dp, c.rule, shape))
-            .pressable(label, onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+            .pressable(label, onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         val ink = if (solid) c.onAmber else c.amber
         Icon(painterResource(icon), null, Modifier.size(17.dp), tint = ink)
-        Text(label.replaceFirstChar { it.titlecase() }, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = ink)
+        Text(label.replaceFirstChar { it.titlecase() }, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = ink)
     }
+}
+
+/** Incognito chat: a square outlined button, amber while one is open. */
+@Composable
+private fun GhostButton(on: Boolean, onClick: () -> Unit) {
+    val c = Pi.colors
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        Modifier.size(44.dp).clip(shape).border(1.dp, if (on) c.amber else c.rule, shape)
+            .pressable(stringResource(R.string.incog_chat), onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(R.drawable.ic_ghost), stringResource(R.string.incog_chat), Modifier.size(19.dp), tint = if (on) c.amber else c.dim)
+    }
+}
+
+@Composable
+private fun SeeAll(onClick: () -> Unit) {
+    val label = stringResource(R.string.see_all)
+    Text(label, Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).pressable(label, onClick)
+        .padding(horizontal = 12.dp, vertical = 10.dp), fontSize = 12.sp, color = Pi.colors.dim)
 }
 
 @Composable
 private fun Head(text: String) {
     Text(text.uppercase(), Modifier.padding(start = 13.dp, top = 14.dp, bottom = 6.dp),
-        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 1.1.sp), fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = 1.sp), fontWeight = FontWeight.Bold,
         color = Pi.colors.faint)
 }
 
@@ -256,10 +329,9 @@ private fun ProjectGroup(p: Project, state: BridgeState, model: RailModel, api: 
         ) {
             Icon(painterResource(R.drawable.ic_folder), null, Modifier.size(20.dp), tint = if (here) c.amber else c.faint)
             Column(Modifier.weight(1f)) {
-                Text(p.name, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = if (here) FontWeight.SemiBold else FontWeight.Medium,
-                    color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(Paths.tilde(p.path, state.home), Modifier.padding(top = 3.dp), style = MonoData.copy(fontSize = 10.sp, lineHeight = 14.sp),
-                    color = c.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                MarqueeText(p.name, style = LocalTextStyle.current.copy(fontSize = 12.sp, lineHeight = 16.sp,
+                    fontWeight = if (here) FontWeight.SemiBold else FontWeight.Medium), color = c.ink)
+                MarqueeText(Paths.tilde(p.path, state.home), Modifier.padding(top = 3.dp), MonoData.copy(fontSize = 11.sp, lineHeight = 15.sp), c.faint)
             }
             Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp).rotate(turn), tint = c.faint)
         }
@@ -293,7 +365,7 @@ private fun Faint(text: String) {
 }
 
 @Composable
-private fun SessionRow(s: SessionRef, hint: String, indent: Boolean, act: RailActions, current: Boolean = false) {
+private fun SessionRow(s: SessionRef, hint: String, indent: Boolean, act: RailActions, current: Boolean = false, kind: Int? = null) {
     val c = Pi.colors
     RowWithMenu(
         onClick = { act.open(s) },
@@ -305,11 +377,12 @@ private fun SessionRow(s: SessionRef, hint: String, indent: Boolean, act: RailAc
         modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (current) c.raise else Color.Transparent)
             .padding(start = if (indent) 30.dp else 12.dp, end = 12.dp, top = 9.dp, bottom = 9.dp),
     ) {
+        kind?.let { Icon(painterResource(it), null, Modifier.size(17.dp), tint = c.faint) }
         Column(Modifier.weight(1f)) {
-            Text(s.label, fontSize = 12.sp, lineHeight = 16.sp, color = if (current) c.ink else c.dim, maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
-            Text(hint, Modifier.padding(top = 2.dp), style = MonoData.copy(fontSize = 10.sp, lineHeight = 14.sp), color = c.faint,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // one size for every row, measured against Claude Code's drawer
+            MarqueeText(s.label, style = LocalTextStyle.current.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                color = if (current) c.ink else c.dim)
+            MarqueeText(hint, Modifier.padding(top = 2.dp), MonoData.copy(fontSize = 11.sp, lineHeight = 15.sp), c.faint)
         }
     }
 }
@@ -327,21 +400,16 @@ private fun RowWithMenu(
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
 ) {
     val c = Pi.colors
-    var shown by remember { mutableStateOf(false) }
+    val press = remember { PressMenuState() }
     Box {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                .combinedClickable(onClickLabel = label, onClick = onClick, onLongClick = { shown = true })
+            Modifier.fillMaxWidth().pressPoint(press).clip(RoundedCornerShape(10.dp))
+                .combinedClickable(onClickLabel = label, onClick = onClick, onLongClick = { press.shown = true })
                 .then(modifier),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             content = content,
         )
-        DropdownMenu(shown, { shown = false }, containerColor = c.surface, shape = RoundedCornerShape(12.dp)) {
-            for (m in menu) DropdownMenuItem(
-                text = { Text(m.label.replaceFirstChar { it.titlecase() }, color = if (m.bad) c.coral else c.ink, fontSize = 14.sp) },
-                leadingIcon = { Icon(painterResource(m.icon), null, Modifier.size(20.dp), tint = if (m.bad) c.coral else c.dim) },
-                onClick = { shown = false; m.run() },
-            )
-        }
+        // at the finger, to its right (the drawer's left edge has no room)
+        PressMenu(press, menu.map { PressItem(it.icon, it.label, it.bad, it.run) })
     }
 }

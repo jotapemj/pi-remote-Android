@@ -54,4 +54,14 @@
     <string name="fork_trash">将原始对话移入回收站</string>
     <string name="fork_do">分叉</string>
     <string name="fork_from">从某条消息分叉</string>
+    <string name="new_chat">新聊天</string>
+    <string name="chats_head">聊天</string>
+    <string name="see_all">查看全部</string>
+    <string name="chat_kind">聊天</string>
+    <string name="incog_chat">无痕聊天</string>
+    <string name="cut_q">有一轮正在进行</string>
+    <string name="cut_b">现在切换会中断它。</string>
+    <string name="incog_q">离开无痕聊天？</string>
+    <string name="incog_b">此对话将被丢弃。</string>
+    <string name="incog_ok">丢弃</string>
 </resources>

@@ -1,5 +1,22 @@
 package com.jotapeveloper.piremote.ui.chat
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.text.selection.SelectionContainer
+import com.jotapeveloper.piremote.ui.common.PiModal
+import com.jotapeveloper.piremote.ui.common.pressPoint
+import com.jotapeveloper.piremote.ui.common.PressItem
+import com.jotapeveloper.piremote.ui.common.PressMenuState
+import com.jotapeveloper.piremote.ui.common.PressMenu
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.mutableFloatStateOf
+import com.jotapeveloper.piremote.data.Motion
+import androidx.compose.animation.core.animateFloat
+import com.jotapeveloper.piremote.ui.bg.LocalBg
+import com.jotapeveloper.piremote.ui.bg.bgStateText
+import com.jotapeveloper.piremote.logic.bgAgo
+import com.jotapeveloper.piremote.logic.state
 import android.icu.text.DateFormat
 import android.icu.text.DisplayContext
 import android.icu.text.RelativeDateTimeFormatter
@@ -102,9 +119,28 @@ fun UserBubble(item: Item) {
     val c = Pi.colors
     var folded by rememberSaveable(item.id) { mutableStateOf(false) }
     var foldable by remember { mutableStateOf(false) }
+    // long press: copy it, or read it with free selection (web: msgMenu)
+    val press = remember { PressMenuState() }
+    var selecting by remember { mutableStateOf(false) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val copyLabel = stringResource(R.string.copy_msg)
+    val selLabel = stringResource(R.string.sel_text)
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    if (selecting) PiModal(selLabel, stringResource(R.string.close), { selecting = false }) {
+        SelectionContainer { Text(item.text, style = MaterialTheme.typography.bodyMedium, color = c.ink) }
+    }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+        Box {
+        PressMenu(press, listOf(
+            PressItem(R.drawable.ic_copy, copyLabel) { copyToClipboard(ctx, item.text) },
+            PressItem(R.drawable.ic_select, selLabel) { selecting = true },
+        ))
         Column(
             Modifier.widthIn(max = (LocalConfiguration.current.screenWidthDp * 0.8f).dp)
+                .pressPoint(press)
+                .then(if (item.text.isEmpty()) Modifier else Modifier.pointerInput(Unit) {
+                    detectTapGestures(onLongPress = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); press.shown = true })
+                })
                 .clip(RoundedCornerShape(18.dp)).background(c.raise)
                 .border(1.dp, c.rule, RoundedCornerShape(18.dp))
                 .padding(horizontal = 17.dp, vertical = 13.dp),
@@ -115,7 +151,7 @@ fun UserBubble(item: Item) {
                 return@Column
             }
             if (item.data.bool("steer")) {
-                Text("STEER", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.9.sp),
+                Text("STEER", style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, letterSpacing = 0.9.sp),
                     fontWeight = FontWeight.Bold, color = c.amber, modifier = Modifier.padding(bottom = 5.dp))
             }
             val ims = remember(item.data) { item.data.arr("images").rasterImages() }
@@ -136,6 +172,7 @@ fun UserBubble(item: Item) {
                 }
             }
         }
+        }
     }
 }
 
@@ -144,11 +181,51 @@ fun UserBubble(item: Item) {
 @Composable
 fun AssistantText(item: Item, actions: Boolean) {
     val text = visibleText(item.text, item.streaming)
-    val blocks = remember(text, item.streaming) { Markdown.parse(text, item.streaming) }
+    val motion = rememberMotion()
     Column {
-        MarkdownBlocks(blocks)
+        when {
+            // left to right: the whole text laid out, its unrevealed tail faded (web: scheduleReveal)
+            motion == Motion.SMOOTH && item.streaming -> {
+                val blocks = remember(text) { Markdown.parse(text, true) }
+                var front by remember(item.id) { mutableFloatStateOf(0f) }
+                val len = text.length.toFloat()
+                LaunchedEffect(item.id, len) {
+                    var last = 0L
+                    while (front < len) withFrameNanos { now ->
+                        // the web's per-frame chase (60 fps), kept the same at any refresh rate
+                        val k = if (last == 0L) 1f else ((now - last) / 16_666_667f).coerceIn(0.25f, 4f)
+                        last = now
+                        val step = maxOf(0.8f * k, (len - front) * (1f - Math.pow(0.78, k.toDouble()).toFloat()))
+                        front = minOf(len, front + step)
+                    }
+                }
+                MarkdownBlocks(blocks, tail = (len - front).coerceAtLeast(0f))
+            }
+            // paragraph by paragraph: the one being written stays hidden (web: renderBlock)
+            motion == Motion.BLOCK -> {
+                val bornStreaming = remember(item.id) { item.streaming }
+                val shown = if (item.streaming) item.text.lastIndexOf("\n\n").let { i -> if (i < 0) "" else visibleText(item.text.substring(0, i), true) } else text
+                val blocks = remember(shown, item.streaming) { Markdown.parse(shown, item.streaming) }
+                if (item.streaming) MarkdownBlocks(blocks, enterFrom = if (bornStreaming) 0 else Int.MAX_VALUE)
+                else SelectionContainer { MarkdownBlocks(blocks, enterFrom = if (bornStreaming) 0 else Int.MAX_VALUE) }
+            }
+            else -> {
+                val blocks = remember(text, item.streaming) { Markdown.parse(text, item.streaming) }
+                if (item.streaming) MarkdownBlocks(blocks) else SelectionContainer { MarkdownBlocks(blocks) }
+            }
+        }
         if (actions) ReplyActions(item, text)
     }
+}
+
+/** The chosen animation; none when the system turned animations off (web: REDUCED). */
+@Composable
+private fun rememberMotion(): Motion {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val reduced = remember {
+        android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }
+    return if (reduced) Motion.DEFAULT else LocalBehaviour.current.motion
 }
 
 /** Copy and the turn's token line, once, under the final reply (web: placeActions). */
@@ -157,6 +234,7 @@ private fun ReplyActions(item: Item, text: String) {
     val c = Pi.colors
     Row(Modifier.padding(top = 4.dp).height(32.dp), verticalAlignment = Alignment.CenterVertically) {
         CopyButton(text, Modifier.padding(end = 2.dp), framed = false)
+        LocalVoice.current?.takeIf { it.on }?.let { v -> PlayButton(item, v) }
         val turn = item.data.obj("stats")?.obj("turn")
         val input = turn?.long("input") ?: 0
         val output = turn?.long("output") ?: 0
@@ -171,6 +249,23 @@ private fun ReplyActions(item: Item, text: String) {
                 style = MonoData.copy(fontSize = 12.sp), color = c.faint, modifier = Modifier.padding(start = 6.dp),
             )
         }
+    }
+}
+
+/** Play turns into stop while it sounds; it breathes until the first sentence (web: .mact.play). */
+@Composable
+private fun PlayButton(item: Item, v: VoiceUi) {
+    val c = Pi.colors
+    val on = v.playing == item.id
+    // the model warm before the tap: the first inference costs seconds
+    androidx.compose.runtime.LaunchedEffect(item.id) { v.warm(item.id) }
+    val pulse = if (on && v.loading) androidx.compose.animation.core.rememberInfiniteTransition(label = "tts").animateFloat(1f, 0.35f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(550), androidx.compose.animation.core.RepeatMode.Reverse),
+        label = "a").value else 1f
+    val label = stringResource(if (on) R.string.vo_tts_stop else R.string.vo_tts_read)
+    Box(Modifier.clip(RoundedCornerShape(6.dp)).pressable(label) { v.toggle(item) }.padding(7.dp)) {
+        Icon(painterResource(if (on) R.drawable.ic_stopsq else R.drawable.ic_play), null,
+            Modifier.size(18.dp).graphicsLayer { alpha = pulse }, tint = if (on) c.amber else c.faint)
     }
 }
 
@@ -306,7 +401,7 @@ private fun Tally(added: Long, removed: Long) {
             append(" ")
             withStyle(SpanStyle(color = c.del)) { append("-$removed") }
         },
-        style = MonoData.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+        style = MonoData.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
     )
 }
 
@@ -359,7 +454,7 @@ private fun Section(title: Int, icon: Int = R.drawable.ic_terminal, content: @Co
         Row(Modifier.padding(start = 11.dp, top = 7.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(icon), null, Modifier.size(13.dp), tint = c.faint)
             Spacer(Modifier.width(6.dp))
-            Text(stringResource(title).uppercase(), style = MonoData.copy(fontSize = 10.sp, letterSpacing = 1.sp),
+            Text(stringResource(title).uppercase(), style = MonoData.copy(fontSize = 12.sp, letterSpacing = 1.sp),
                 fontWeight = FontWeight.SemiBold, color = c.faint)
         }
         content()
@@ -439,16 +534,41 @@ fun ToolCard(item: Item) {
     }
 }
 
-/** Background task row (bg_run / bg_watch). Its sheet comes with background tasks. */
+/**
+ * Background task row (bg_run / bg_watch): follows its task like Claude Code.
+ * "Running" shining while it runs; then how it ended and how long it took.
+ * Tap opens its output.
+ */
 @Composable
 fun BackgroundRow(item: Item) {
     val c = Pi.colors
     val t = Tool(item)
-    val label = t.args?.let { it.str("label") ?: it.str("command") }.orEmpty()
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(vertical = 4.dp)) {
+    val bg = LocalBg.current
+    val id = t.bgTask
+    val r = id?.let { i -> bg.tasks.firstOrNull { it.id == i } }
+    val label = r?.label?.takeIf { it.isNotEmpty() } ?: t.args?.let { it.str("label") ?: it.str("command") }.orEmpty()
+    val st = r?.status ?: "gone"
+    val took = r?.ended?.let { " · " + bgAgo(it - r.started) }.orEmpty()
+    val what = when {
+        st == "running" -> stringResource(if (t.name == "bg_watch") R.string.bg_watch_exec else R.string.bg_exec)
+        r == null -> stringResource(R.string.bg_bg)
+        r.reason != null -> bgStateText(r.state(0))
+        st == "done" -> stringResource(R.string.bg_done_s)
+        st == "failed" -> stringResource(R.string.bg_failed_s, r.code?.toString() ?: "?")
+        else -> stringResource(R.string.bg_killed_s)
+    } + took
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
+        modifier = Modifier.fillMaxWidth().pressable(label) { id?.let(bg.open) }.padding(vertical = 3.dp)) {
         Icon(painterResource(R.drawable.ic_terminal), null, Modifier.size(15.dp), tint = c.dim)
-        Text("#${t.bgTask ?: ""} $label", style = Prose13, color = c.dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(buildAnnotatedString {
+            val head = if (st == "failed") c.coral else c.dim
+            if (st == "running") withStyle(SpanStyle(brush = shineBrush(c.dim, c.ink))) { append(what) }
+            else withStyle(SpanStyle(color = head)) { append(what) }
+            withStyle(SpanStyle(color = c.faint, fontFamily = MonoData.fontFamily, fontSize = 12.sp, fontWeight = FontWeight.Medium)) {
+                append(" · #${id ?: ""} $label")
+            }
+        }, Modifier.weight(1f), style = Prose13, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp), tint = c.faint)
     }
 }
 
@@ -491,7 +611,7 @@ private fun filePart(one: String?, count: Int, oneRes: Int, manyRes: Int, ink: C
 private fun StepNow(it: Item) {
     val c = Pi.colors
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        val style = Prose13.copy(fontSize = 11.sp, lineHeight = 14.sp)
+        val style = Prose13.copy(fontSize = 13.sp, lineHeight = 17.sp)
         if (it.kind == "thinking") {
             Icon(painterResource(if (it.streaming) R.drawable.ic_think_o else R.drawable.ic_think), null, Modifier.size(13.dp), tint = c.faint)
             Text(thoughtLabel(it), style = if (it.streaming) style.copy(brush = shineBrush(c.faint, c.ink)) else style, color = c.faint, maxLines = 1)
@@ -526,7 +646,7 @@ fun RunRow(steps: List<Item>, live: Boolean, showThinking: Boolean = true) {
                             append(labelText(label))
                             if (label.edits > 0 && (label.added > 0 || label.removed > 0)) {
                                 append("  ")
-                                withStyle(SpanStyle(fontFamily = MonoData.fontFamily, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)) {
+                                withStyle(SpanStyle(fontFamily = MonoData.fontFamily, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)) {
                                     withStyle(SpanStyle(color = c.add)) { append("+${label.added}") }
                                     append(" ")
                                     withStyle(SpanStyle(color = c.del)) { append("-${label.removed}") }
@@ -595,7 +715,7 @@ fun SuggestRows(item: Item) {
             Row(Modifier.fillMaxWidth().pressable(r) { submit(r) }.padding(vertical = 7.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(painterResource(R.drawable.ic_subdir), null, Modifier.padding(top = 1.dp).size(18.dp), tint = c.faint)
-                Text(r, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 21.75.sp), color = c.dim)
+                Text(r, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 13.sp, lineHeight = 19.5.sp), color = c.dim)
             }
         }
     }

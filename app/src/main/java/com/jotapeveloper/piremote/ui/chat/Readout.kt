@@ -159,16 +159,16 @@ fun ReadoutBar(state: BridgeState, model: ReadoutModel, lang: String, now: Long,
                     ).value else 1f
                     AnimatedContent(text, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) }, label = "w",
                         modifier = Modifier.weight(1f, fill = false)) { w ->
-                        Text(w, style = MonoData.copy(fontSize = 13.sp, letterSpacing = 0.26.sp), fontWeight = FontWeight.Medium,
+                        Text(w, style = MonoData.copy(fontSize = 12.sp, letterSpacing = 0.26.sp), fontWeight = FontWeight.Medium,
                             color = c.amber, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.alpha(shownAlpha * blink))
                     }
                     if (state.running && !pre) {
                         state.startedAt?.let { s ->
-                            Text("${max(0, (now / 1000 - s))}s", style = MonoData.copy(fontSize = 13.sp), fontWeight = FontWeight.Medium, color = c.dim)
+                            Text("${max(0, (now / 1000 - s))}s", style = MonoData.copy(fontSize = 12.sp), fontWeight = FontWeight.Medium, color = c.dim)
                         }
                         model.rate(now)?.let { r ->
-                            Text("~${r.roundToInt()} tok/s", style = MonoData.copy(fontSize = 12.sp), color = c.faint, maxLines = 1)
+                            Text("~${r.roundToInt()} tok/s", style = MonoData.copy(fontSize = 11.sp), color = c.faint, maxLines = 1)
                         }
                     }
                 }
@@ -178,13 +178,13 @@ fun ReadoutBar(state: BridgeState, model: ReadoutModel, lang: String, now: Long,
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(sub.name + if (sub.mode == "parallel" && sub.total > 1) " ×${sub.total}" else "",
-                            style = MonoData.copy(fontSize = 13.sp), fontWeight = FontWeight.Medium, color = c.amber,
+                            style = MonoData.copy(fontSize = 12.sp), fontWeight = FontWeight.Medium, color = c.amber,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         if (sub.total > 1) {
                             val step = if (sub.mode == "chain") minOf(sub.done + 1, sub.total) else sub.done
-                            Text("$step/${sub.total}", style = MonoData.copy(fontSize = 13.sp), color = c.dim)
+                            Text("$step/${sub.total}", style = MonoData.copy(fontSize = 12.sp), color = c.dim)
                         }
-                        sub.t0?.let { Text("${max(0, now / 1000 - it)}s", style = MonoData.copy(fontSize = 13.sp), color = c.dim) }
+                        sub.t0?.let { Text("${max(0, now / 1000 - it)}s", style = MonoData.copy(fontSize = 12.sp), color = c.dim) }
                     }
                     val w = state.context?.window
                     val ctx = sub.ctx

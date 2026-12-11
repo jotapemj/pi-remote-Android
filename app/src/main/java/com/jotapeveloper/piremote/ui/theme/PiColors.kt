@@ -77,7 +77,7 @@ val KlaudeDark = PiColors(
     veil = c(0x99000000), mintWash = c(0x1A00F100), coralWash = c(0x1AC22F36),
     add = c(0xFF00F100), del = c(0xFFC22F36),
     head = c(0xFF0D0D0D), headInk = c(0xFFA2A298), box = c(0xFF111111), boxInk = c(0xFF878D93),
-    fieldInk = c(0xFFA3A3A1), youInk = c(0xFFE6E6E4),
+    fieldInk = c(0xFFE6E6E4), youInk = c(0xFFE6E6E4),
 )
 
 val KlaudeLight = PiColors(

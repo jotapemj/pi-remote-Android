@@ -48,6 +48,16 @@ data class BridgeState(val raw: JsonObject = JsonObject(emptyMap())) {
     /** The PC user's home, to show paths as ~ (never sent back). */
     val home: String? get() = raw.str("home")
 
+    /** Folder of the plain chats (no project) on the PC. */
+    val chatDir: String get() = raw.str("chatDir") ?: ""
+    /** What's open is a chat, not a project. */
+    val chat: Boolean get() = raw.bool("chat")
+    /** A chat that isn't saved (pi with --no-session). */
+    val incognito: Boolean get() = raw.bool("incognito")
+
+    /** A conversation's cwd is the chats folder (Windows paths: no case). */
+    fun isChat(cwd: String?): Boolean = !cwd.isNullOrEmpty() && chatDir.isNotEmpty() && cwd.equals(chatDir, ignoreCase = true)
+
     fun withoutSessionName(): BridgeState = copy(raw = raw.with("sessionName", JsonNull))
 }
 

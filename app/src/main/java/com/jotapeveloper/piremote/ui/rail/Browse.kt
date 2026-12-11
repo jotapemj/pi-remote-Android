@@ -1,5 +1,9 @@
 package com.jotapeveloper.piremote.ui.rail
 
+import com.jotapeveloper.piremote.ui.common.SheetProps
+import com.jotapeveloper.piremote.ui.common.SlowClose
+import com.jotapeveloper.piremote.ui.common.pillOnly
+import com.jotapeveloper.piremote.ui.common.sheetVeil
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.jotapeveloper.piremote.ui.common.edgeFade
 import com.jotapeveloper.piremote.ui.common.keepFling
@@ -28,7 +32,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -90,6 +93,8 @@ fun BrowseSheet(
     send: (JsonObject) -> Boolean,
     confirm: (Confirm) -> Unit,
     strings: (Int) -> String,
+    /** Picking for a list (trusted paths): the folder goes there, nothing opens. */
+    onPick: ((String) -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val c = Pi.colors
@@ -101,6 +106,7 @@ fun BrowseSheet(
         api?.browse(at)?.let { listing = Listing(it) }
     }
     fun open(path: String) {
+        if (onPick != null) { onDismiss(); onPick(path); return }
         val go = { onDismiss(); send(buildJsonObject { put("type", "open_project"); put("path", path) }); Unit }
         scope.launch {
             val d = runCatching { request("trust_status", mapOf("path" to path)) }.getOrNull()
@@ -114,11 +120,13 @@ fun BrowseSheet(
             ))
         }
     }
+    val state = com.jotapeveloper.piremote.ui.common.rememberPiSheetState()
     ModalBottomSheet(
-        onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.surface, scrimColor = c.veil,
+        onDismiss, sheetState = state, containerColor = c.surface, scrimColor = androidx.compose.ui.graphics.Color.Transparent, properties = SheetProps,
         dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(c.rule)) },
     ) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).navigationBarsPadding()) {
+        SlowClose(state)
+        Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).sheetVeil(state).pillOnly().navigationBarsPadding()) {
             Text(strings(R.string.browse_title).replaceFirstChar { it.titlecase() }, Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
                 fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
             val l = listing
@@ -135,7 +143,7 @@ fun BrowseSheet(
                     .then(if (canUp) Modifier.pressable(stringResource(R.string.folder_up)) { at = l.parent } else Modifier).padding(8.dp)) {
                     Icon(painterResource(R.drawable.ic_up), null, Modifier.size(20.dp), tint = c.dim)
                 }
-                Text(Paths.tilde(l.path, home), Modifier.weight(1f).padding(start = 6.dp), style = MonoData.copy(fontSize = 12.sp),
+                Text(Paths.tilde(l.path, home), Modifier.weight(1f).padding(start = 6.dp), style = MonoData.copy(fontSize = 13.sp),
                     color = c.dim, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             val shape = RoundedCornerShape(10.dp)
@@ -176,7 +184,7 @@ private fun DirRow(d: Dir, onClick: () -> Unit) {
         Icon(painterResource(R.drawable.ic_folder), null, Modifier.size(20.dp), tint = if (d.mark != null) c.amber else c.faint)
         Column(Modifier.weight(1f)) {
             Text(d.name, fontSize = 14.sp, color = if (d.blocked) c.dim else c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            d.mark?.let { Text(it, style = MonoData.copy(fontSize = 11.sp), color = c.amber) }
+            d.mark?.let { Text(it, style = MonoData.copy(fontSize = 13.sp), color = c.amber) }
         }
         if (!d.blocked) Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp), tint = c.faint)
     }

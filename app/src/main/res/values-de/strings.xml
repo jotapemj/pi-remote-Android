@@ -31,7 +31,6 @@
     <string name="cancel">Abbrechen</string>
     <string name="untitled">Unbenannte Sitzung</string>
     <string name="no_project">kein Projekt</string>
-    <string name="link_down">keine Verbindung · %1$d s</string>
     <string name="link_lost_title">Keine Verbindung</string>
     <string name="link_lost_body">Die Bridge antwortet nicht.</string>
     <string name="retry">Erneut versuchen</string>

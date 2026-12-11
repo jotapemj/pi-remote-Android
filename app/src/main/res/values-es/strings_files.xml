@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_changes">Cambios</string>
+    <string name="files_files">Ficheros</string>
+    <string name="files_not_repo">Esta carpeta no está en un repositorio git.</string>
+    <string name="files_no_changes">Sin cambios.</string>
+    <string name="files_binary">Fichero binario: sin diff de texto.</string>
+    <string name="files_big">Fichero demasiado grande para mostrarlo.</string>
+    <string name="files_diff_cut">Diff recortado: es demasiado largo para mostrarlo entero.</string>
+    <string name="files_empty_dir">Carpeta vacía.</string>
+    <string name="files_more">%1$s más sin mostrar.</string>
+    <string name="files_empty">Fichero vacío.</string>
+    <string name="files_cut">Solo se muestran las primeras 5.000 líneas.</string>
+    <string name="files_insert_path">Añadir ruta al mensaje</string>
+    <string name="sent_no_view">Sin vista previa para este tipo</string>
+    <string name="sent_download">Descargar</string>
+    <string name="audio_mono">mono</string>
+    <string name="audio_stereo">estéreo</string>
+    <string name="pdf_fail">No se pudo abrir este PDF.</string>
+    <string name="link_title">¿Abrir este sitio web?</string>
+    <string name="link_to">Este enlace lleva a:</string>
+    <string name="link_full">Dirección completa</string>
+    <string name="link_trust">No volver a preguntar para este sitio</string>
+    <string name="link_open">Abrir</string>
+    <string name="sent_downloading">Descargando…</string>
+</resources>

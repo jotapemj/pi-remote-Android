@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material "select" with the end caret (web: selEnd) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="960" android:viewportHeight="960">
+    <group android:translateY="960">
+        <path android:fillColor="#FF000000" android:pathData="M450-780v-60h60v60h-60Zm0 660v-60h60v60h-60ZM285-780v-60h60v60h-60Zm0 660v-60h60v60h-60ZM120-780v-60h60v60h-60Zm0 165v-60h60v60h-60Zm0 165v-60h60v60h-60Zm0 165v-60h60v60h-60Zm0 165v-60h60v60h-60Zm495 0v-60h82v-600h-82v-60h225v60h-83v600h83v60H615Z"/>
+    </group>
+</vector>

@@ -80,4 +80,9 @@
     <string name="upload_fail">falló</string>
     <string name="upload_big">%1$s pasa de 100 MB</string>
     <string name="upload_wait">Aún se suben archivos</string>
+    <string name="copy_msg">Copiar mensaje</string>
+    <string name="sel_text">Seleccionar texto</string>
+    <string name="title_set">Título de la conversación</string>
+    <string name="title_save">Guardar</string>
+    <string name="tts_reading">Leyendo en voz alta</string>
 </resources>

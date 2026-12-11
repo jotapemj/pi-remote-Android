@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel_turn">Turn in progress</string>
+    <string name="notif_channel_ask">Questions from pi</string>
+    <string name="notif_channel_done">Finished turns</string>
+    <string name="notif_working">pi is working</string>
+    <string name="notif_waiting">pi is waiting for you</string>
+    <string name="notif_done">pi finished</string>
+    <string name="notif_open">Open</string>
+    <string name="notif_reply">Reply</string>
+    <string name="notif_answered">Answer sent</string>
+    <string name="bg_run_1">1 task running</string>
+    <string name="bg_run_n">%1$s tasks running</string>
+    <string name="bg_watch_1">Watching 1 command</string>
+    <string name="bg_watch_n">Watching %1$s commands</string>
+    <string name="bg_tasks">Background tasks</string>
+    <string name="bg_none">No background tasks in this project.</string>
+    <string name="bg_run_sec">Running</string>
+    <string name="bg_done_sec">Finished %1$s</string>
+    <string name="bg_stop">Stop</string>
+    <string name="bg_stop_q">Stop task #%1$s?</string>
+    <string name="bg_task_n">Task #%1$s</string>
+    <string name="bg_desc">Description</string>
+    <string name="bg_cmd">Command</string>
+    <string name="bg_events">Events</string>
+    <string name="bg_out">Output</string>
+    <string name="bg_no_out">No output yet.</string>
+    <string name="bg_watching">watching · %1$s · %2$s events</string>
+    <string name="bg_running">running · %1$s</string>
+    <string name="bg_expired_s">watch time over</string>
+    <string name="bg_noisy_s">stopped: too many events</string>
+    <string name="bg_done_s">finished</string>
+    <string name="bg_failed_s">failed (exit %1$s)</string>
+    <string name="bg_killed_s">stopped</string>
+    <string name="bg_exec">Running</string>
+    <string name="bg_watch_exec">Watching</string>
+    <string name="bg_bg">In the background</string>
+</resources>

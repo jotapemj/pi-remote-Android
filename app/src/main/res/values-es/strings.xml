@@ -31,7 +31,6 @@
     <string name="cancel">Cancelar</string>
     <string name="untitled">Sesión sin título</string>
     <string name="no_project">sin proyecto</string>
-    <string name="link_down">sin enlace · %1$d s</string>
     <string name="link_lost_title">Sin enlace</string>
     <string name="link_lost_body">El puente no responde.</string>
     <string name="retry">Reintentar</string>

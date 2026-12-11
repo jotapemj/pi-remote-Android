@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- only while a turn runs: the link lives, then everything stops -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- QR pairing only; the app works without it (address + token by hand) -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature
@@ -30,6 +35,22 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".bg.TurnService"
+            android:exported="false"
+            android:foregroundServiceType="remoteMessaging" />
+        <!-- read aloud: the player in the notifications, only while it reads -->
+        <service
+            android:name=".voice.SpeechService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+        <receiver
+            android:name=".bg.AnswerReceiver"
+            android:exported="false" />
         <!-- camera shots: the capture app writes into our cache -->
         <provider
             android:name="androidx.core.content.FileProvider"

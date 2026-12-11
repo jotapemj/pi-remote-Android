@@ -31,7 +31,6 @@
     <string name="cancel">取消</string>
     <string name="untitled">未命名会话</string>
     <string name="no_project">无项目</string>
-    <string name="link_down">无连接 · %1$d 秒</string>
     <string name="link_lost_title">无连接</string>
     <string name="link_lost_body">桥接程序没有响应。</string>
     <string name="retry">重试</string>

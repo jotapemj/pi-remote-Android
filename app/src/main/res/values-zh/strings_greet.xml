@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Empty chat greeting: one picked per session, by time of day (Claude-like) -->
+<resources>
+    <string-array name="greet_morning">
+        <item>早上好！</item>
+        <item>早上好，起得真早</item>
+        <item>嗨，早上好！</item>
+        <item>咖啡配 pi？</item>
+    </string-array>
+    <string-array name="greet_afternoon">
+        <item>下午好</item>
+        <item>嗨，下午好！</item>
+        <item>又见面了！</item>
+    </string-array>
+    <string-array name="greet_evening">
+        <item>晚上好</item>
+        <item>今晚做点什么？</item>
+    </string-array>
+    <string-array name="greet_late">
+        <item>还没睡？</item>
+        <item>晚安，夜猫子</item>
+        <item>今晚做点什么？</item>
+    </string-array>
+    <string-array name="greet_weekend">
+        <item>周末愉快！</item>
+        <item>祝你周末愉快！</item>
+        <item>周末小项目？</item>
+    </string-array>
+    <!-- Calendar.DAY_OF_WEEK 1 (1 = Sunday) -->
+    <string-array name="greet_day_1">
+        <item>周日愉快</item>
+        <item>周日也来写点？</item>
+        <item>欢迎来到周末</item>
+    </string-array>
+    <!-- Calendar.DAY_OF_WEEK 2 (1 = Sunday) -->
+    <string-array name="greet_day_2">
+        <item>周一好</item>
+        <item>新的一周，开工</item>
+        <item>周一，出发！</item>
+    </string-array>
+    <!-- Calendar.DAY_OF_WEEK 3 (1 = Sunday) -->
+    <string-array name="greet_day_3">
+        <item>周二好</item>
+        <item>周二，继续干</item>
+    </string-array>
+    <!-- Calendar.DAY_OF_WEEK 4 (1 = Sunday) -->
+    <string-array name="greet_day_4">
+        <item>周三好</item>
+        <item>周三愉快！</item>
+    </string-array>
+    <!-- Calendar.DAY_OF_WEEK 5 (1 = Sunday) -->
+    <string-array name="greet_day_5">
+        <item>周四好</item>
+        <item>快到周五了！</item>
+    </string-array>
+    <!-- Calendar.DAY_OF_WEEK 6 (1 = Sunday) -->
+    <string-array name="greet_day_6">
+        <item>周五愉快！</item>
+        <item>终于周五了！</item>
+        <item>周五好！</item>
+    </string-array>
+    <!-- Calendar.DAY_OF_WEEK 7 (1 = Sunday) -->
+    <string-array name="greet_day_7">
+        <item>周六愉快</item>
+        <item>欢迎来到周末</item>
+        <item>周六小项目？</item>
+    </string-array>
+</resources>

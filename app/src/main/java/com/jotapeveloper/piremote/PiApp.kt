@@ -1,5 +1,7 @@
 package com.jotapeveloper.piremote
 
+import com.jotapeveloper.piremote.data.Prefs
+import com.jotapeveloper.piremote.bg.TurnWatcher
 import android.app.Application
 import android.os.Build
 import coil3.ImageLoader
@@ -27,8 +29,11 @@ class AppContainer(app: Application) {
 
     val http = bridgeHttpClient(userAgent)
     val credentials = CredentialStore(app)
+    val prefs = Prefs(app)
     val link = BridgeLink(http, scope)
     val pairing = PairingClient(http)
+    val turns = TurnWatcher(app, link, scope, prefs)
+    val voice = com.jotapeveloper.piremote.voice.Voice(app, http, prefs, credentials.current, scope)
 }
 
 class PiApp : Application() {
@@ -51,12 +56,13 @@ class PiApp : Application() {
         // back in front: check the socket at once (it may have died silently)
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
-                container.link.setForeground(true)
+                container.turns.setVisible(true)
                 container.link.checkAlive()
             }
 
             override fun onStop(owner: LifecycleOwner) {
-                container.link.setForeground(false)
+                // the turn's service may keep the link going
+                container.turns.setVisible(false)
             }
         })
     }

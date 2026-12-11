@@ -1,5 +1,13 @@
 package com.jotapeveloper.piremote.ui.rail
 
+import com.jotapeveloper.piremote.ui.common.LocalSheetClose
+import com.jotapeveloper.piremote.ui.common.close
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberCoroutineScope
+import com.jotapeveloper.piremote.ui.common.SheetProps
+import com.jotapeveloper.piremote.ui.common.SlowClose
+import com.jotapeveloper.piremote.ui.common.pillOnly
+import com.jotapeveloper.piremote.ui.common.sheetVeil
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.jotapeveloper.piremote.ui.common.edgeFade
 import com.jotapeveloper.piremote.ui.common.keepFling
@@ -25,7 +33,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -58,7 +65,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /** Which full sheet over the rail is up (web: #searchView / #trashView). */
-enum class RailSheet { NONE, SEARCH, TRASH, BROWSE }
+enum class RailSheet { NONE, SEARCH, SEARCH_CHATS, TRASH, BROWSE }
 
 @Stable
 class TrashModel {
@@ -76,12 +83,18 @@ class TrashModel {
 @Composable
 internal fun FullSheet(onDismiss: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     val c = Pi.colors
+    val state = com.jotapeveloper.piremote.ui.common.rememberPiSheetState()
     ModalBottomSheet(
-        onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.surface,
-        scrimColor = c.veil,
+        onDismiss, sheetState = state, containerColor = c.surface, properties = SheetProps,
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(c.rule)) },
     ) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).navigationBarsPadding().imePadding()) { content() }
+        SlowClose(state)
+        // the sheet's own back/close buttons slide it out too, not just drop it
+        val scope = rememberCoroutineScope()
+        CompositionLocalProvider(LocalSheetClose provides { state.close(scope, onDismiss) }) {
+            Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).sheetVeil(state).pillOnly().navigationBarsPadding().imePadding()) { content() }
+        }
     }
 }
 
@@ -96,26 +109,26 @@ internal fun BackBar(onBack: () -> Unit, content: @Composable androidx.compose.f
     }
 }
 
-/** Search across the known projects; empty asks for the newest ones. */
+/** Search across the known projects; empty asks for the newest ones. scope "chats": only chats ("see all"). */
 @Composable
-fun SearchSheet(api: BridgeApi?, home: String?, act: RailActions, onDismiss: () -> Unit) {
+fun SearchSheet(api: BridgeApi?, home: String?, act: RailActions, scope: String = "", onDismiss: () -> Unit) {
     val c = Pi.colors
     var q by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<SessionRef>>(emptyList()) }
     LaunchedEffect(q, api) {
         if (api == null) return@LaunchedEffect
         if (q.isNotEmpty()) delay(250)                // not on every key
-        api.search(q.trim())?.let { results = it }     // a newer query cancels this one
+        api.search(q.trim(), scope)?.let { results = it }     // a newer query cancels this one
     }
     FullSheet(onDismiss) {
         val focus = remember { FocusRequester() }
         LaunchedEffect(Unit) { delay(300); runCatching { focus.requestFocus() } }
-        BackBar(onDismiss) {
+        BackBar(LocalSheetClose.current) {
             val shape = RoundedCornerShape(22.dp)
             Row(Modifier.weight(1f).clip(shape).background(c.panel).border(1.dp, c.rule, shape).padding(start = 16.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 BasicTextField(q, { q = it }, singleLine = true, cursorBrush = SolidColor(c.amber),
-                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp, color = c.ink),
+                    textStyle = androidx.compose.material3.LocalTextStyle.current.copy(fontSize = 14.sp, color = c.ink),
                     modifier = Modifier.weight(1f).padding(vertical = 12.dp).focusRequester(focus),
                     decorationBox = { inner -> Box { if (q.isEmpty()) Text(stringResource(R.string.search_hint), fontSize = 14.sp, color = c.faint); inner() } })
                 if (q.isNotEmpty()) Box(Modifier.clip(RoundedCornerShape(50)).pressable(stringResource(R.string.close)) { q = "" }.padding(8.dp)) {
@@ -129,8 +142,8 @@ fun SearchSheet(api: BridgeApi?, home: String?, act: RailActions, onDismiss: () 
                 Row(Modifier.fillMaxWidth().pressable(s.label) { onDismiss(); act.open(s) }.padding(horizontal = 20.dp, vertical = 11.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(s.label, fontSize = 14.sp, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(Paths.name(s.cwd) + "  ·  " + whenText(s.mtime), Modifier.padding(top = 3.dp),
-                            style = MonoData.copy(fontSize = 11.sp), color = c.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(act.place(s.cwd) + "  ·  " + whenText(s.mtime), Modifier.padding(top = 3.dp),
+                            style = MonoData.copy(fontSize = 13.sp), color = c.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -150,7 +163,7 @@ fun TrashSheet(api: BridgeApi?, model: TrashModel, act: RailActions, onDismiss: 
         model.list = got.orEmpty()
     }
     FullSheet(onDismiss) {
-        BackBar(onDismiss) {
+        BackBar(LocalSheetClose.current) {
             Text(stringResource(R.string.trash_title).replaceFirstChar { it.titlecase() }, fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold, color = c.ink)
         }
@@ -183,8 +196,8 @@ private fun TrashRow(s: SessionRef, act: RailActions) {
         Column(Modifier.weight(1f)) {
             Text(s.label, fontSize = 14.sp, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // project and date: same-named sessions are told apart
-            Text(Paths.name(s.cwd) + (if (s.mtime > 0) "  ·  " + whenText(s.mtime) else ""), Modifier.padding(top = 3.dp),
-                style = MonoData.copy(fontSize = 11.sp), color = c.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(act.place(s.cwd) + (if (s.mtime > 0) "  ·  " + whenText(s.mtime) else ""), Modifier.padding(top = 3.dp),
+                style = MonoData.copy(fontSize = 13.sp), color = c.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Act(R.drawable.ic_session, stringResource(R.string.restore), c.dim) { act.restore(s) }
         Act(R.drawable.ic_remove, stringResource(R.string.purge_do), c.coral) { act.purge(s) }

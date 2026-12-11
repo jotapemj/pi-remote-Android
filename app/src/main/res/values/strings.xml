@@ -32,7 +32,6 @@
     <string name="cancel">Cancel</string>
     <string name="untitled">Untitled session</string>
     <string name="no_project">no project</string>
-    <string name="link_down">no link · %1$d s</string>
     <string name="link_lost_title">No link</string>
     <string name="link_lost_body">The bridge doesn\'t answer.</string>
     <string name="retry">Retry</string>

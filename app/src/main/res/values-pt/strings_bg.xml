@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel_turn">Turno em andamento</string>
+    <string name="notif_channel_ask">Perguntas do pi</string>
+    <string name="notif_channel_done">Turnos concluídos</string>
+    <string name="notif_working">pi está trabalhando</string>
+    <string name="notif_waiting">pi está esperando você</string>
+    <string name="notif_done">pi terminou</string>
+    <string name="notif_open">Abrir</string>
+    <string name="notif_reply">Responder</string>
+    <string name="notif_answered">Resposta enviada</string>
+    <string name="bg_run_1">1 tarefa em execução</string>
+    <string name="bg_run_n">%1$s tarefas em execução</string>
+    <string name="bg_watch_1">A vigiar 1 comando</string>
+    <string name="bg_watch_n">A vigiar %1$s comandos</string>
+    <string name="bg_tasks">Tarefas em segundo plano</string>
+    <string name="bg_none">Não há tarefas em segundo plano neste projeto.</string>
+    <string name="bg_run_sec">Em execução</string>
+    <string name="bg_done_sec">Terminadas %1$s</string>
+    <string name="bg_stop">Parar</string>
+    <string name="bg_stop_q">Parar a tarefa #%1$s?</string>
+    <string name="bg_task_n">Tarefa #%1$s</string>
+    <string name="bg_desc">Descrição</string>
+    <string name="bg_cmd">Comando</string>
+    <string name="bg_events">Eventos</string>
+    <string name="bg_out">Saída</string>
+    <string name="bg_no_out">Ainda sem saída.</string>
+    <string name="bg_watching">a vigiar · %1$s · %2$s eventos</string>
+    <string name="bg_running">em curso · %1$s</string>
+    <string name="bg_expired_s">tempo de vigilância esgotado</string>
+    <string name="bg_noisy_s">parada: demasiados eventos</string>
+    <string name="bg_done_s">terminada</string>
+    <string name="bg_failed_s">falhou (código %1$s)</string>
+    <string name="bg_killed_s">parada</string>
+    <string name="bg_exec">A executar</string>
+    <string name="bg_watch_exec">A vigiar</string>
+    <string name="bg_bg">Em segundo plano</string>
+</resources>

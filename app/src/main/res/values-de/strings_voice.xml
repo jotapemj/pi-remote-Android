@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice (web strings). -->
+<resources>
+    <string name="vo_voice">Stimme</string>
+    <string name="vo_tts_read">Vorlesen</string>
+    <string name="vo_tts_kind">Stimmtyp</string>
+    <string name="vo_tts_female">Weiblich</string>
+    <string name="vo_tts_male">Männlich</string>
+    <string name="vo_tts_speed">Geschwindigkeit</string>
+    <string name="vo_tts_dl_t">Stimme herunterladen</string>
+    <string name="vo_tts_dl_b">Das Stimmmodell Kokoro (~360 MB) und das Paket kokoro-onnx werden auf diesen PC geladen. Die Stimme wird auf diesem PC erzeugt.</string>
+    <string name="vo_tts_on_v">An</string>
+    <string name="vo_tts_off_v">Aus</string>
+    <string name="vo_tts_stop">Stoppen</string>
+    <string name="vo_tts_fail">Vorlesen fehlgeschlagen</string>
+    <string name="vo_tts_inst_fail">Stimme konnte nicht installiert werden</string>
+    <string name="vo_download">Herunterladen</string>
+</resources>

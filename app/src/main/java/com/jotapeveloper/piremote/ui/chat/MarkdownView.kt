@@ -1,5 +1,8 @@
 package com.jotapeveloper.piremote.ui.chat
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.key
+import androidx.compose.animation.core.Animatable
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -50,6 +53,8 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.withAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -70,24 +75,108 @@ import com.jotapeveloper.piremote.ui.theme.Pi
 import com.jotapeveloper.piremote.ui.theme.PiColors
 import kotlinx.coroutines.delay
 
-/** Reply text as blocks; same spacing as the web's .said (1.5 line height, .6em between). */
+/**
+ * Reply text as blocks; same spacing as the web's .said (1.5 line height, .6em between).
+ * [tail]: characters at the end not yet revealed (smooth mode); the last
+ * block's text fades into them. [enterFrom]: blocks from this index fade in
+ * when they first appear (block mode).
+ */
 @Composable
-fun MarkdownBlocks(blocks: List<Block>, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.bodyMedium, color: Color = Pi.colors.ink) {
+fun MarkdownBlocks(
+    blocks: List<Block>, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.bodyMedium, color: Color = Pi.colors.ink,
+    tail: Float = 0f, enterFrom: Int = Int.MAX_VALUE,
+) {
+    val cs = Pi.colors
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (b in blocks) {
-            when (b) {
-                is Block.Paragraph -> Text(rich(b.spans, Pi.colors), style = style, color = color)
-                is Block.Heading -> Text(
-                    rich(b.spans, Pi.colors), style = style.copy(fontSize = style.fontSize * 1.07f, lineHeight = 1.4.em),
-                    fontWeight = FontWeight.SemiBold, color = color, modifier = Modifier.padding(top = 6.dp),
-                )
-                is Block.ListBlock -> ListView(b, style, color)
-                is Block.Code -> CodeBox(b)
-                is Block.Table -> TableView(b)
-                Block.TableSkeleton -> TableSkeleton()
+        blocks.forEachIndexed { i, b ->
+            key(i) {
+                val fade = remember { if (i >= enterFrom) Animatable(0f) else null }
+                if (fade != null) LaunchedEffect(Unit) { fade.animateTo(1f, tween(typeMs(b, cs))) }
+                val t = if (i == blocks.lastIndex) tail else 0f
+                Box(if (fade != null) Modifier.graphicsLayer { alpha = fade.value } else Modifier) {
+                    when (b) {
+                        is Block.Paragraph -> RichText(rich(b.spans, Pi.colors), style, color, tail = t)
+                        is Block.Heading -> RichText(
+                            rich(b.spans, Pi.colors), style.copy(fontSize = style.fontSize * 1.07f, lineHeight = 1.4.em, fontWeight = FontWeight.SemiBold),
+                            color, Modifier.padding(top = 6.dp), tail = t,
+                        )
+                        is Block.ListBlock -> ListView(b, style, color)
+                        is Block.Code -> CodeBox(b)
+                        is Block.Table -> TableView(b, style)
+                        Block.TableSkeleton -> TableSkeleton()
+                    }
+                }
             }
         }
     }
+}
+
+/** A new block enters as fast as typing at 1400 chars/s, 90-450 ms (web: TYPE_CPS). */
+private fun typeMs(b: Block, c: PiColors): Int {
+    val n = when (b) {
+        is Block.Paragraph -> rich(b.spans, c).length
+        is Block.Code -> b.text.length
+        else -> 300
+    }
+    return (n * 1000 / 1400).coerceIn(90, 450)
+}
+
+private const val REVEAL_FADE = 9f
+
+/** Hides the text past the front and grades the [REVEAL_FADE] before it from 0 to 1 (web: fadeTail). */
+private fun AnnotatedString.fadeTail(pending: Float, color: Color): AnnotatedString {
+    if (pending <= 0.01f) return this
+    val len = length
+    val front = len - pending
+    val start = kotlin.math.floor(front - REVEAL_FADE).toInt().coerceAtLeast(0)
+    if (start >= len) return this
+    val src = this
+    return buildAnnotatedString {
+        append(src)
+        var i = start
+        while (i < len) {
+            val o = ((front - i) / REVEAL_FADE).coerceIn(0f, 1f)
+            if (o == 0f) { addStyle(SpanStyle(color = color.copy(alpha = 0f)), i, len); break }
+            addStyle(SpanStyle(color = color.copy(alpha = color.alpha * o)), i, i + 1)
+            i++
+        }
+    }
+}
+
+private const val CODE = "code"
+
+/**
+ * Text whose inline code sits in rounded boxes (web: .said code, radius 4).
+ * One box per line the code crosses; only up to the typing front, so a box
+ * never shows ahead of its letters.
+ */
+@Composable
+private fun RichText(text: AnnotatedString, style: TextStyle, color: Color, modifier: Modifier = Modifier, tail: Float = 0f) {
+    val bg = Pi.colors.raise
+    val codes = remember(text) { text.getStringAnnotations(CODE, 0, text.length) }
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val draw = if (codes.isEmpty()) modifier else modifier.drawBehind {
+        val l = layout ?: return@drawBehind
+        val front = (text.length - kotlin.math.ceil(tail).toInt()).coerceAtLeast(0)
+        val r = CornerRadius(4.dp.toPx())
+        // the glyphs' own height around the baseline, not the airy line box
+        val h = (if (style.fontSize.isSp) style.fontSize else 14.sp).toPx() * 0.93f * 1.3f
+        for (a in codes) {
+            val end = minOf(a.end, front)
+            if (end <= a.start) continue
+            for (line in l.getLineForOffset(a.start)..l.getLineForOffset(end - 1)) {
+                val from = maxOf(a.start, l.getLineStart(line))
+                val lineEnd = l.getLineEnd(line, visibleEnd = true)
+                val to = minOf(end, lineEnd)
+                if (to <= from) continue
+                val x0 = l.getHorizontalPosition(from, usePrimaryDirection = true)
+                val x1 = if (to == lineEnd && to < end) l.getLineRight(line) else l.getHorizontalPosition(to, usePrimaryDirection = true)
+                val top = l.getLineBaseline(line) - h * 0.76f
+                drawRoundRect(bg, Offset(minOf(x0, x1), top), Size(kotlin.math.abs(x1 - x0), h), r)
+            }
+        }
+    }
+    Text(text.fadeTail(tail, color), draw, style = style, color = color, onTextLayout = { layout = it })
 }
 
 /** Inline spans to styled text. Links open in the browser (http/https only, by the parser). */
@@ -99,9 +188,12 @@ fun rich(spans: List<Span>, c: PiColors): AnnotatedString = buildAnnotatedString
             is Span.Bold -> withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { add(x.children) }
             is Span.Italic -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { add(x.children) }
             is Span.Strike -> withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { add(x.children) }
-            is Span.Code -> withStyle(
-                SpanStyle(fontFamily = MonoData.fontFamily, fontSize = 0.93.em, background = c.raise, color = c.lit),
-            ) { append(' '); append(x.text); append(' ') }
+            // the box behind it is drawn by RichText, rounded (a span background can't be)
+            is Span.Code -> withAnnotation(CODE, "") {
+                withStyle(SpanStyle(fontFamily = MonoData.fontFamily, fontSize = 0.93.em, color = c.lit)) {
+                    append(' '); append(x.text); append(' ')
+                }
+            }
             is Span.Link -> withLink(LinkAnnotation.Url(x.url, TextLinkStyles(SpanStyle(color = c.mint)))) { add(x.children) }
         }
     }
@@ -117,7 +209,7 @@ private fun ListView(b: Block.ListBlock, style: TextStyle, color: Color) {
                     if (b.ordered) "${i + 1}." else "•", style = style, color = Pi.colors.dim,
                     modifier = Modifier.width(if (b.ordered) 22.dp else 16.dp),
                 )
-                Text(rich(spans, Pi.colors), style = style, color = color)
+                RichText(rich(spans, Pi.colors), style, color)
             }
         }
     }
@@ -168,9 +260,10 @@ private val CELL_MIN = 56.dp
 private val CELL_MAX = 240.dp
 
 @Composable
-private fun TableView(t: Block.Table) {
+private fun TableView(t: Block.Table, chat: TextStyle) {
     val c = Pi.colors
-    val cellStyle = MonoData.copy(fontSize = 12.5.sp, lineHeight = 19.sp)
+    // the chat's own font at .93em, 1.5 line height (web: .said table)
+    val cellStyle = chat.copy(fontSize = chat.fontSize * 0.93f, lineHeight = 1.5.em)
     val cols = t.head.size
     Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
         Layout(
@@ -214,14 +307,11 @@ private fun TableView(t: Block.Table) {
 @Composable
 private fun Cell(text: AnnotatedString, style: TextStyle, color: Color, bg: Color, align: Align) {
     Box(Modifier.background(bg).border(0.5.dp, Pi.colors.rule).padding(horizontal = 11.dp, vertical = 6.dp)) {
-        Text(
-            text, style = style, color = color, modifier = Modifier.fillMaxWidth(),
-            textAlign = when (align) {
-                Align.CENTER -> TextAlign.Center
-                Align.RIGHT -> TextAlign.End
-                else -> TextAlign.Start
-            },
-        )
+        RichText(text, style.copy(textAlign = when (align) {
+            Align.CENTER -> TextAlign.Center
+            Align.RIGHT -> TextAlign.End
+            else -> TextAlign.Start
+        }), color, Modifier.fillMaxWidth())
     }
 }
 

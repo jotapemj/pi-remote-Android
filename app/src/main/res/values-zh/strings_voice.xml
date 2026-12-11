@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice (web strings). -->
+<resources>
+    <string name="vo_voice">语音</string>
+    <string name="vo_tts_read">朗读</string>
+    <string name="vo_tts_kind">语音类型</string>
+    <string name="vo_tts_female">女声</string>
+    <string name="vo_tts_male">男声</string>
+    <string name="vo_tts_speed">语速</string>
+    <string name="vo_tts_dl_t">下载语音</string>
+    <string name="vo_tts_dl_b">将在此电脑上下载 Kokoro 语音模型（约 360 MB）和 kokoro-onnx 包。语音在此电脑上生成。</string>
+    <string name="vo_tts_on_v">开</string>
+    <string name="vo_tts_off_v">关</string>
+    <string name="vo_tts_stop">停止</string>
+    <string name="vo_tts_fail">无法朗读</string>
+    <string name="vo_tts_inst_fail">语音安装失败</string>
+    <string name="vo_download">下载</string>
+</resources>

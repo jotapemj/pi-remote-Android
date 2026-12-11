@@ -54,4 +54,14 @@
     <string name="fork_trash">Ursprüngliches Gespräch in den Papierkorb verschieben</string>
     <string name="fork_do">Abzweigen</string>
     <string name="fork_from">Von einer Nachricht abzweigen</string>
+    <string name="new_chat">Neuer Chat</string>
+    <string name="chats_head">Chats</string>
+    <string name="see_all">Alle anzeigen</string>
+    <string name="chat_kind">Chat</string>
+    <string name="incog_chat">Inkognito-Chat</string>
+    <string name="cut_q">Ein Durchlauf läuft</string>
+    <string name="cut_b">Ein Wechsel bricht ihn ab.</string>
+    <string name="incog_q">Inkognito-Chat verlassen?</string>
+    <string name="incog_b">Diese Unterhaltung wird verworfen.</string>
+    <string name="incog_ok">Verwerfen</string>
 </resources>

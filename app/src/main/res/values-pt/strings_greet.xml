@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Empty chat greeting: one picked per session, by time of day (Claude-like) -->
+<resources>
+    <string-array name="greet_morning">
+        <item>Bom dia!</item>
+        <item>Bom dia, madrugador</item>
+        <item>Olá, bom dia!</item>
+        <item>Café e pi?</item>
+    </string-array>
+    <string-array name="greet_afternoon">
+        <item>Boa tarde</item>
+        <item>Olá, boa tarde!</item>
+        <item>Olá de novo!</item>
+    </string-array>
+    <string-array name="greet_evening">
+        <item>Boa noite</item>
+        <item>O que temos para hoje à noite?</item>
+    </string-array>
+    <string-array name="greet_late">
+        <item>Ainda acordado?</item>
+        <item>Boa noite, notívago</item>
+        <item>O que temos para esta noite?</item>
+    </string-array>
+    <string-array name="greet_weekend">
+        <item>Bom fim de semana!</item>
+        <item>Ótimo fim de semana!</item>
+        <item>Projeto de fim de semana?</item>
+    </string-array>
+    <!-- Calendar.DAY_OF_WEEK 1 (1 = Sunday) -->
+    <string-array name="greet_day_1">
+        <item>Bom domingo</item>
+        <item>Sessão de domingo?</item>
+        <item>Bem-vindo ao fim de semana</item>
+    </string-array>
+    <!-- Calendar.DAY_OF_WEEK 2 (1 = Sunday) -->
+    <string-array name="greet_day_2">
+        <item>Boa segunda</item>
+        <item>Semana nova, bora</item>
+        <item>Segunda, vamos lá!</item>
+    </string-array>
+    <!-- Calendar.DAY_OF_WEEK 3 (1 = Sunday) -->
+    <string-array name="greet_day_3">
+        <item>Boa terça</item>
+        <item>Terça, mãos à obra</item>
+    </string-array>
+    <!-- Calendar.DAY_OF_WEEK 4 (1 = Sunday) -->
+    <string-array name="greet_day_4">
+        <item>Boa quarta</item>
+        <item>Boa quarta-feira!</item>
+    </string-array>
+    <!-- Calendar.DAY_OF_WEEK 5 (1 = Sunday) -->
+    <string-array name="greet_day_5">
+        <item>Boa quinta</item>
+        <item>Quase sexta!</item>
+    </string-array>
+    <!-- Calendar.DAY_OF_WEEK 6 (1 = Sunday) -->
+    <string-array name="greet_day_6">
+        <item>Boa sexta!</item>
+        <item>Enfim sexta!</item>
+        <item>Ótima sexta!</item>
+    </string-array>
+    <!-- Calendar.DAY_OF_WEEK 7 (1 = Sunday) -->
+    <string-array name="greet_day_7">
+        <item>Bom sábado</item>
+        <item>Bem-vindo ao fim de semana</item>
+        <item>Projeto de sábado?</item>
+    </string-array>
+</resources>

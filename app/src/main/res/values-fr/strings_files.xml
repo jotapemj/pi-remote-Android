@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_changes">Modifications</string>
+    <string name="files_files">Fichiers</string>
+    <string name="files_not_repo">Ce dossier n\'est pas dans un dépôt git.</string>
+    <string name="files_no_changes">Aucune modification.</string>
+    <string name="files_binary">Fichier binaire : pas de diff texte.</string>
+    <string name="files_big">Fichier trop volumineux pour être affiché.</string>
+    <string name="files_diff_cut">Diff tronqué : trop long pour être affiché en entier.</string>
+    <string name="files_empty_dir">Dossier vide.</string>
+    <string name="files_more">%1$s de plus non affichés.</string>
+    <string name="files_empty">Fichier vide.</string>
+    <string name="files_cut">Seules les 5 000 premières lignes sont affichées.</string>
+    <string name="files_insert_path">Ajouter le chemin au message</string>
+    <string name="sent_no_view">Pas d\'aperçu pour ce type</string>
+    <string name="sent_download">Télécharger</string>
+    <string name="audio_mono">mono</string>
+    <string name="audio_stereo">stéréo</string>
+    <string name="pdf_fail">Impossible d\'ouvrir ce PDF.</string>
+    <string name="link_title">Ouvrir ce site web ?</string>
+    <string name="link_to">Ce lien mène à :</string>
+    <string name="link_full">Adresse complète</string>
+    <string name="link_trust">Ne plus demander pour ce site</string>
+    <string name="link_open">Ouvrir</string>
+    <string name="sent_downloading">Téléchargement…</string>
+</resources>

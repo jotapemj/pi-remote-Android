@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel_turn">Tour en cours</string>
+    <string name="notif_channel_ask">Questions de pi</string>
+    <string name="notif_channel_done">Tours terminés</string>
+    <string name="notif_working">pi travaille</string>
+    <string name="notif_waiting">pi vous attend</string>
+    <string name="notif_done">pi a terminé</string>
+    <string name="notif_open">Ouvrir</string>
+    <string name="notif_reply">Répondre</string>
+    <string name="notif_answered">Réponse envoyée</string>
+    <string name="bg_run_1">1 tâche en cours</string>
+    <string name="bg_run_n">%1$s tâches en cours</string>
+    <string name="bg_watch_1">Surveille 1 commande</string>
+    <string name="bg_watch_n">Surveille %1$s commandes</string>
+    <string name="bg_tasks">Tâches en arrière-plan</string>
+    <string name="bg_none">Aucune tâche en arrière-plan dans ce projet.</string>
+    <string name="bg_run_sec">En cours</string>
+    <string name="bg_done_sec">Terminées %1$s</string>
+    <string name="bg_stop">Arrêter</string>
+    <string name="bg_stop_q">Arrêter la tâche n°%1$s ?</string>
+    <string name="bg_task_n">Tâche n°%1$s</string>
+    <string name="bg_desc">Description</string>
+    <string name="bg_cmd">Commande</string>
+    <string name="bg_events">Événements</string>
+    <string name="bg_out">Sortie</string>
+    <string name="bg_no_out">Pas encore de sortie.</string>
+    <string name="bg_watching">surveillance · %1$s · %2$s événements</string>
+    <string name="bg_running">en cours · %1$s</string>
+    <string name="bg_expired_s">temps de surveillance écoulé</string>
+    <string name="bg_noisy_s">arrêtée : trop d’événements</string>
+    <string name="bg_done_s">terminée</string>
+    <string name="bg_failed_s">échec (code %1$s)</string>
+    <string name="bg_killed_s">arrêtée</string>
+    <string name="bg_exec">En cours</string>
+    <string name="bg_watch_exec">Surveillance</string>
+    <string name="bg_bg">En arrière-plan</string>
+</resources>

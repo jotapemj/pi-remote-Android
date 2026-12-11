@@ -86,3 +86,11 @@ fun toolIcon(kind: ToolKind): Int = when (kind) {
     ToolKind.SEND_FILE -> R.drawable.ic_file_doc
     ToolKind.OTHER -> R.drawable.ic_tool
 }
+
+/** This phone's behaviour prefs, for the rows that depend on them. */
+/** Read aloud under the reply: shown when [on]; [playing] is the reply being read. */
+class VoiceUi(val on: Boolean, val playing: Long?, val loading: Boolean, val toggle: (com.jotapeveloper.piremote.protocol.Item) -> Unit, val warm: (Long) -> Unit)
+
+val LocalVoice = androidx.compose.runtime.compositionLocalOf<VoiceUi?> { null }
+
+val LocalBehaviour = androidx.compose.runtime.staticCompositionLocalOf { com.jotapeveloper.piremote.data.Behaviour() }

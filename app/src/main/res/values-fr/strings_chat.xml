@@ -80,4 +80,9 @@
     <string name="upload_fail">échec</string>
     <string name="upload_big">%1$s dépasse 100 Mo</string>
     <string name="upload_wait">Envoi des fichiers en cours</string>
+    <string name="copy_msg">Copier le message</string>
+    <string name="sel_text">Sélectionner le texte</string>
+    <string name="title_set">Titre de la conversation</string>
+    <string name="title_save">Enregistrer</string>
+    <string name="tts_reading">Lecture à voix haute</string>
 </resources>

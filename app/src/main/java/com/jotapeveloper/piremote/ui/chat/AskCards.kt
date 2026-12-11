@@ -131,7 +131,7 @@ private fun AskFrame(content: @Composable ColumnScope.() -> Unit) {
 private fun Cap(text: String, modifier: Modifier = Modifier) {
     Text(
         text.uppercase(), modifier.padding(start = 13.dp, end = 13.dp, top = 10.dp),
-        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 10.sp, letterSpacing = 1.1.sp),
+        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 12.sp, letterSpacing = 1.1.sp),
         fontWeight = FontWeight.Bold, color = Pi.colors.amber,
     )
 }
@@ -178,7 +178,7 @@ private fun What(a: Ask) {
         Row(Modifier.fillMaxWidth().background(c.head).padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             Icon(painterResource(toolIcon(toolKind(a.tool))), null, Modifier.size(15.dp), tint = c.headInk)
-            Text(a.tool ?: stringResource(R.string.tool_generic), style = MonoData.copy(fontSize = 11.sp, lineHeight = 15.sp),
+            Text(a.tool ?: stringResource(R.string.tool_generic), style = MonoData.copy(fontSize = 13.sp, lineHeight = 18.sp),
                 fontWeight = FontWeight.Medium, color = c.headInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (says.isNotEmpty()) {
@@ -427,7 +427,7 @@ private fun QuizOptionRow(i: Int, label: String, description: String?, recommend
                         append(label)
                         if (recommended) {
                             append("  ")
-                            withStyle(SpanStyle(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp, color = c.mint)) {
+                            withStyle(SpanStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp, color = c.mint)) {
                                 append(stringResource(R.string.quiz_recommended).uppercase())
                             }
                         }
@@ -532,7 +532,7 @@ private fun QuizClosed(qs: List<QuizQuestion>, a: Ask) {
     Column(Modifier.padding(bottom = 12.dp)) {
         qs.forEachIndexed { i, q ->
             Column(Modifier.padding(start = 13.dp, end = 13.dp, top = 9.dp)) {
-                q.header?.let { Text(it, style = MonoData.copy(fontSize = 11.sp, lineHeight = 15.sp), fontWeight = FontWeight.Medium, color = c.faint) }
+                q.header?.let { Text(it, style = MonoData.copy(fontSize = 13.sp, lineHeight = 18.sp), fontWeight = FontWeight.Medium, color = c.faint) }
                 Text(q.question, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 18.sp),
                     fontWeight = FontWeight.SemiBold, color = c.ink)
                 val r = qa.getOrNull(i)

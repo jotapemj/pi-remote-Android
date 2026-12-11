@@ -1,6 +1,21 @@
 package com.jotapeveloper.piremote.ui.composer
 
+import com.jotapeveloper.piremote.ui.common.LocalSheetClose
+import com.jotapeveloper.piremote.ui.common.SheetProps
+import com.jotapeveloper.piremote.ui.common.SlowClose
+import com.jotapeveloper.piremote.ui.common.pillOnly
+import com.jotapeveloper.piremote.ui.common.sheetVeil
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import com.jotapeveloper.piremote.ui.rail.BackBar
+import com.jotapeveloper.piremote.ui.rail.FullSheet
+import com.jotapeveloper.piremote.ui.settings.Field
+import com.jotapeveloper.piremote.ui.settings.Head
 import com.jotapeveloper.piremote.ui.common.edgeFade
 import com.jotapeveloper.piremote.ui.common.keepFling
 import androidx.compose.foundation.background
@@ -23,7 +38,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -72,6 +86,8 @@ class Macro(val raw: JsonObject) {
     val hint get() = raw.str("argumentHint").orEmpty()
     val project get() = raw.str("scope") == "project"
     val needsArgs get() = raw.bool("needsArgs")
+    val body get() = raw.str("body").orEmpty()
+    val scope get() = if (project) "project" else "global"
     private val slots get() = raw.obj("slots")
     /** One box takes it all ($@, $ARGUMENTS, or a single $N). */
     val oneBox get() = slots?.bool("all") == true || (slots?.arr("nums")?.size ?: 0) <= 1
@@ -88,11 +104,16 @@ class Macro(val raw: JsonObject) {
     }
 }
 
+/** The macro being written; [oldName] null for a new one (web: macroDraft). */
+data class MacroDraft(val scope: String, val oldName: String?, val name: String = "", val description: String = "",
+                      val hint: String = "", val body: String = "")
+
 @Stable
 class MacroModel {
     /** Null until the bridge answers. */
     var list by mutableStateOf<List<Macro>?>(null)
     var open by mutableStateOf(false)
+    var draft by mutableStateOf<MacroDraft?>(null)
 
     fun show(send: (JsonObject) -> Boolean) {
         list = null
@@ -114,27 +135,35 @@ fun macroRun(m: Macro, argv: List<String>?, args: String) = buildJsonObject {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MacroSheet(model: MacroModel, send: (JsonObject) -> Boolean) {
+fun MacroSheet(model: MacroModel, send: (JsonObject) -> Boolean, confirm: (Confirm) -> Unit, strings: (Int) -> String, cwd: String) {
     val c = Pi.colors
     var asking by remember { mutableStateOf<Macro?>(null) }
+    val edit: (Macro) -> Unit = { m -> model.draft = MacroDraft(m.scope, m.name, m.name, m.description, m.hint, m.body) }
+    val delete: (Macro) -> Unit = { m ->
+        confirm(Confirm(strings(R.string.rs_delete_macro_q).format(m.name), ok = strings(R.string.ag_delete_lbl),
+            onOk = { send(buildJsonObject { put("type", "prompt_delete"); put("scope", m.scope); put("name", m.name) }) }))
+    }
     if (model.open) {
-        val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet({ model.open = false }, sheetState = sheet, containerColor = c.surface,
+        val sheet = com.jotapeveloper.piremote.ui.common.rememberPiSheetState()
+        ModalBottomSheet({ model.open = false }, sheetState = sheet, containerColor = c.surface, scrimColor = androidx.compose.ui.graphics.Color.Transparent, properties = SheetProps,
             dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(c.rule)) }) {
-            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp)) {
+            SlowClose(sheet)
+            Column(Modifier.fillMaxWidth().sheetVeil(sheet).pillOnly().navigationBarsPadding().padding(bottom = 12.dp)) {
                 Text(stringResource(R.string.pm_macros), Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = c.ink)
+                // creating is the action, not a paragraph on where the file goes
+                NewMacroRow(cwd.isNotEmpty()) { scope -> model.draft = MacroDraft(scope, null) }
                 val list = model.list
                 when {
                     list == null -> Box(Modifier.fillMaxWidth().padding(28.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(Modifier.size(22.dp), color = c.amber, strokeWidth = 2.dp)
                     }
-                    list.isEmpty() -> Text("—", Modifier.padding(horizontal = 20.dp, vertical = 16.dp), color = c.faint)
+                    list.isEmpty() -> Unit
                     else -> {
                         val ls = rememberLazyListState()
                         LazyColumn(Modifier.weight(1f, fill = false).keepFling().edgeFade(ls), ls) {
                         items(list, key = { (if (it.project) "p:" else "g:") + it.name }) { m ->
-                            MacroRow(m) {
+                            MacroRow(m, { edit(m) }, { delete(m) }) {
                                 if (!m.needsArgs) { model.open = false; send(macroRun(m, null, "")) }
                                 else asking = m
                             }
@@ -145,6 +174,13 @@ fun MacroSheet(model: MacroModel, send: (JsonObject) -> Boolean) {
             }
         }
     }
+    model.draft?.let { d -> MacroEdit(d, confirm, strings, onDismiss = { model.draft = null }) { done ->
+        model.draft = null
+        send(buildJsonObject {
+            put("type", "prompt_save"); put("scope", done.scope); put("name", done.name.trim()); put("description", done.description)
+            put("hint", done.hint); put("body", done.body); done.oldName?.let { put("oldName", it) }
+        })
+    } }
     asking?.let { m ->
         MacroArgs(m, onDismiss = { asking = null }) { argv, args ->
             asking = null
@@ -155,7 +191,7 @@ fun MacroSheet(model: MacroModel, send: (JsonObject) -> Boolean) {
 }
 
 @Composable
-private fun MacroRow(m: Macro, onClick: () -> Unit) {
+private fun MacroRow(m: Macro, onEdit: () -> Unit, onDelete: () -> Unit, onClick: () -> Unit) {
     val c = Pi.colors
     val proj = stringResource(R.string.prov_project)
     Row(
@@ -168,6 +204,70 @@ private fun MacroRow(m: Macro, onClick: () -> Unit) {
             val hint = listOfNotNull(m.description.ifEmpty { null }, if (m.project) proj else null).joinToString("  ·  ")
             if (hint.isNotEmpty()) Text(hint, style = MaterialTheme.typography.bodySmall, color = c.faint, maxLines = 2,
                 overflow = TextOverflow.Ellipsis)
+        }
+        var menu by remember { mutableStateOf(false) }
+        Box {
+            Box(Modifier.clip(CircleShape).pressable(stringResource(R.string.rs_edit_macro)) { menu = true }.padding(6.dp)) {
+                Icon(painterResource(R.drawable.ic_more_vert), null, Modifier.size(20.dp), tint = c.dim)
+            }
+            DropdownMenu(menu, { menu = false }, containerColor = c.surface) {
+                DropdownMenuItem({ Text(stringResource(R.string.rs_edit_macro), color = c.ink) }, { menu = false; onEdit() },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_pen), null, tint = c.dim) })
+                DropdownMenuItem({ Text(stringResource(R.string.ag_delete_lbl), color = c.coral) }, { menu = false; onDelete() },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_remove), null, tint = c.coral) })
+            }
+        }
+    }
+}
+
+/** With a project open, where it lives is chosen: it changes who sees it (web: newMacro). */
+@Composable
+private fun NewMacroRow(project: Boolean, onPick: (String) -> Unit) {
+    val c = Pi.colors
+    var menu by remember { mutableStateOf(false) }
+    val label = stringResource(R.string.rs_new_macro)
+    Box {
+        Row(Modifier.fillMaxWidth().pressable(label) { if (project) menu = true else onPick("global") }.padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Icon(painterResource(R.drawable.ic_add), null, Modifier.size(20.dp), tint = c.dim)
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = c.ink)
+        }
+        DropdownMenu(menu, { menu = false }, containerColor = c.surface) {
+            DropdownMenuItem({ Text(stringResource(R.string.prov_global), color = c.ink) }, { menu = false; onPick("global") },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_public), null, tint = c.dim) })
+            DropdownMenuItem({ Text(stringResource(R.string.prov_project), color = c.ink) }, { menu = false; onPick("project") },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_folder), null, tint = c.dim) })
+        }
+    }
+}
+
+/** Name, description, argument hint and body; the check saves (web: macroedit). */
+@Composable
+private fun MacroEdit(start: MacroDraft, confirm: (Confirm) -> Unit, strings: (Int) -> String, onDismiss: () -> Unit, onSave: (MacroDraft) -> Unit) {
+    val c = Pi.colors
+    var d by remember(start) { mutableStateOf(start) }
+    val valid = d.name.isNotBlank() && d.body.isNotBlank()
+    val back = {
+        if (d != start) confirm(Confirm(strings(R.string.ag_discard_q), ok = strings(R.string.ag_yes), onOk = onDismiss)) else onDismiss()
+    }
+    FullSheet(back) {
+        val close = LocalSheetClose.current
+        val leave = { if (d != start) confirm(Confirm(strings(R.string.ag_discard_q), ok = strings(R.string.ag_yes), onOk = close)) else close() }
+        BackHandler { leave() }
+        BackBar(leave) {
+            Text(stringResource(if (start.oldName == null) R.string.rs_new_macro else R.string.rs_edit_macro), Modifier.weight(1f),
+                fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.ink, maxLines = 1)
+            if (valid) Box(Modifier.clip(CircleShape).background(c.amber).pressable(stringResource(R.string.set_confirm)) { onSave(d) }.padding(7.dp)) {
+                Icon(painterResource(R.drawable.ic_check), null, Modifier.size(20.dp), tint = c.onAmber)
+            }
+        }
+        val scroll = rememberScrollState()
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, bottom = 22.dp)) {
+            Head(stringResource(if (d.scope == "project") R.string.prov_project else R.string.prov_global))
+            Field(stringResource(R.string.rs_macro_name), d.name) { d = d.copy(name = it) }
+            Field(stringResource(R.string.rs_skill_desc), d.description) { d = d.copy(description = it) }
+            Field(stringResource(R.string.rs_macro_hint), d.hint) { d = d.copy(hint = it) }
+            Field(stringResource(R.string.rs_skill_body), d.body, lines = 10) { d = d.copy(body = it) }
         }
     }
 }

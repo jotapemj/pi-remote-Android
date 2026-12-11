@@ -54,4 +54,14 @@
     <string name="fork_trash">Send the original conversation to trash</string>
     <string name="fork_do">Fork</string>
     <string name="fork_from">Fork from a message</string>
+    <string name="new_chat">New chat</string>
+    <string name="chats_head">Chats</string>
+    <string name="see_all">See all</string>
+    <string name="chat_kind">Chat</string>
+    <string name="incog_chat">Incognito chat</string>
+    <string name="cut_q">A turn is running</string>
+    <string name="cut_b">Switching now stops it.</string>
+    <string name="incog_q">Leave incognito chat?</string>
+    <string name="incog_b">This conversation will be discarded.</string>
+    <string name="incog_ok">Discard</string>
 </resources>

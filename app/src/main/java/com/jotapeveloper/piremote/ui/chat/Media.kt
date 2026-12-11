@@ -89,12 +89,15 @@ fun JsonArray?.rasterImages(): List<ImageRef> = this.orEmpty().mapNotNull { e ->
 
 /** A file the agent passed to the chat with send_file (web: fileTile). */
 @Immutable
-data class SentFile(val key: String, val name: String, val kind: String, val size: Long, val missing: Boolean)
+data class SentFile(val key: String, val name: String, val kind: String, val size: Long, val missing: Boolean, val mime: String = "")
+
+/** Opens a sent file's sheet (player, PDF, download). */
+val LocalSentOpen = staticCompositionLocalOf<(SentFile) -> Unit> { {} }
 
 fun JsonArray?.sentFiles(): List<SentFile> = this.orEmpty().mapNotNull { e ->
     val o = e as? JsonObject ?: return@mapNotNull null
     val key = o.str("key") ?: return@mapNotNull null
-    SentFile(key, o.str("name").orEmpty(), o.str("kind") ?: "other", o.long("size") ?: 0, o.bool("missing"))
+    SentFile(key, o.str("name").orEmpty(), o.str("kind") ?: "other", o.long("size") ?: 0, o.bool("missing"), o.str("mime").orEmpty())
 }
 
 /** Human size, like the web's fileSize. */
@@ -190,15 +193,15 @@ fun FileTile(f: SentFile, radius: Dp = 12.dp) {
         else -> c.amber
     }
     val shape = RoundedCornerShape(radius)
-    // opening it (player, PDF, download) comes with the file viewers
+    val open = LocalSentOpen.current
     Column(
         Modifier.size(120.dp).alpha(if (f.missing) 0.55f else 1f).clip(shape).background(c.raise).border(1.dp, c.rule, shape)
-            .padding(10.dp),
+            .pressable(f.name) { open(f) }.padding(10.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(painterResource(fileIcon(f.kind)), null, Modifier.size(26.dp), tint = tint)
-            Text(ext, style = MonoData.copy(fontSize = 10.sp, letterSpacing = 0.6.sp), fontWeight = FontWeight.SemiBold, color = c.faint)
+            Text(ext, style = MonoData.copy(fontSize = 12.sp, letterSpacing = 0.6.sp), fontWeight = FontWeight.SemiBold, color = c.faint)
         }
         Text(
             f.name, style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.6.sp),
@@ -207,7 +210,7 @@ fun FileTile(f: SentFile, radius: Dp = 12.dp) {
         )
         Text(
             if (f.missing) stringResource(R.string.file_gone) else fileSize(f.size),
-            style = MonoData.copy(fontSize = 11.sp), color = c.faint, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = MonoData.copy(fontSize = 13.sp), color = c.faint, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
 }

@@ -116,6 +116,22 @@ class BridgeLinkTest {
     }
 
     @Test
+    fun gateHoldsAMessageUntilSentNow() {
+        accept()
+        link.start(address, "tok")
+        wait { link.status.first { it == LinkStatus.Up } }
+        var held: kotlinx.serialization.json.JsonObject? = null
+        link.gate = { m -> if (m.str("type") == "new_session") { held = m; false } else true }
+        val m = kotlinx.serialization.json.buildJsonObject { put("type", kotlinx.serialization.json.JsonPrimitive("new_session")) }
+        assertTrue(link.send(m), "held counts as taken")
+        assertTrue(link.send(kotlinx.serialization.json.buildJsonObject { put("type", kotlinx.serialization.json.JsonPrimitive("prompt")) }))
+        assertEquals("prompt", kotlinx.serialization.json.Json.parseToJsonElement(received.poll(2, TimeUnit.SECONDS)!!).let { (it as kotlinx.serialization.json.JsonObject).str("type") })
+        assertSame(m, held)
+        assertTrue(link.sendNow(held!!))
+        assertTrue(received.poll(2, TimeUnit.SECONDS)!!.contains("new_session"))
+    }
+
+    @Test
     fun requestGetsItsRpcReply() {
         accept(script = { ws, text ->
             if (text.contains("git_status"))

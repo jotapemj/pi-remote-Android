@@ -54,4 +54,14 @@
     <string name="fork_trash">Enviar conversación original a la papelera</string>
     <string name="fork_do">Ramificar</string>
     <string name="fork_from">Ramificar desde un mensaje</string>
+    <string name="new_chat">Nuevo chat</string>
+    <string name="chats_head">Chats</string>
+    <string name="see_all">Ver todos</string>
+    <string name="chat_kind">Chat</string>
+    <string name="incog_chat">Chat incógnito</string>
+    <string name="cut_q">Hay un turno en marcha</string>
+    <string name="cut_b">Cambiar ahora lo corta.</string>
+    <string name="incog_q">¿Salir del chat incógnito?</string>
+    <string name="incog_b">Esta conversación se descartará.</string>
+    <string name="incog_ok">Descartar</string>
 </resources>

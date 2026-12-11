@@ -72,6 +72,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** Same cap as the bridge. */
@@ -178,7 +179,8 @@ fun prepareImage(bytes: ByteArray, mime: String): PreparedImage? {
         bmp.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 85, out)
         out.toByteArray() to if (png) "image/png" else "image/jpeg"
     }
-    val s = 168f / max(bmp.width, bmp.height)
+    // the tile (80 dp) crops it square: the SHORT side must fill it sharp, ~3x for dense screens
+    val s = 320f / min(bmp.width, bmp.height)
     val preview = if (s < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * s).roundToInt().coerceAtLeast(1),
         (bmp.height * s).roundToInt().coerceAtLeast(1), true) else bmp
     return PreparedImage(Base64.encodeToString(data, Base64.NO_WRAP), type, preview.asImageBitmap())
@@ -229,7 +231,7 @@ private fun Tile(a: Attachment, onRemove: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     val img = a.image
     Box(
-        Modifier.height(56.dp).width(if (img != null) 56.dp else 168.dp).clip(shape).background(c.raise)
+        Modifier.height(80.dp).width(if (img != null) 80.dp else 200.dp).clip(shape).background(c.raise)
             .border(1.dp, if (a.failed && img == null) c.coral else c.rule, shape),
     ) {
         if (img != null) {
@@ -243,7 +245,7 @@ private fun Tile(a: Attachment, onRemove: () -> Unit) {
                     Text(a.name, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, color = c.ink,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(if (a.failed) stringResource(R.string.upload_fail) else fileSize(a.size),
-                        style = MonoData.copy(fontSize = 11.sp, lineHeight = 11.sp), color = if (a.failed) c.coral else c.faint)
+                        style = MonoData.copy(fontSize = 13.sp, lineHeight = 13.sp), color = if (a.failed) c.coral else c.faint)
                 }
             }
         }

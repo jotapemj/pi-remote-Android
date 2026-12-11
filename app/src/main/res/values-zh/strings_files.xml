@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_changes">更改</string>
+    <string name="files_files">文件</string>
+    <string name="files_not_repo">此文件夹不在 git 仓库中。</string>
+    <string name="files_no_changes">没有更改。</string>
+    <string name="files_binary">二进制文件：无文本差异。</string>
+    <string name="files_big">文件太大，无法显示。</string>
+    <string name="files_diff_cut">差异已截断：太长，无法完整显示。</string>
+    <string name="files_empty_dir">空文件夹。</string>
+    <string name="files_more">还有 %1$s 项未显示。</string>
+    <string name="files_empty">空文件。</string>
+    <string name="files_cut">仅显示前 5000 行。</string>
+    <string name="files_insert_path">将路径加入消息</string>
+    <string name="sent_no_view">此类型无预览</string>
+    <string name="sent_download">下载</string>
+    <string name="audio_mono">单声道</string>
+    <string name="audio_stereo">立体声</string>
+    <string name="pdf_fail">无法打开此 PDF。</string>
+    <string name="link_title">打开此网站？</string>
+    <string name="link_to">此链接指向：</string>
+    <string name="link_full">完整地址</string>
+    <string name="link_trust">此网站不再询问</string>
+    <string name="link_open">打开</string>
+    <string name="sent_downloading">正在下载…</string>
+</resources>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel_turn">进行中的回合</string>
+    <string name="notif_channel_ask">pi 的提问</string>
+    <string name="notif_channel_done">已完成的回合</string>
+    <string name="notif_working">pi 正在工作</string>
+    <string name="notif_waiting">pi 在等你</string>
+    <string name="notif_done">pi 已完成</string>
+    <string name="notif_open">打开</string>
+    <string name="notif_reply">回复</string>
+    <string name="notif_answered">答复已发送</string>
+    <string name="bg_run_1">1 个任务运行中</string>
+    <string name="bg_run_n">%1$s 个任务运行中</string>
+    <string name="bg_watch_1">正在监视 1 条命令</string>
+    <string name="bg_watch_n">正在监视 %1$s 条命令</string>
+    <string name="bg_tasks">后台任务</string>
+    <string name="bg_none">此项目没有后台任务。</string>
+    <string name="bg_run_sec">运行中</string>
+    <string name="bg_done_sec">已完成 %1$s</string>
+    <string name="bg_stop">停止</string>
+    <string name="bg_stop_q">停止任务 #%1$s？</string>
+    <string name="bg_task_n">任务 #%1$s</string>
+    <string name="bg_desc">描述</string>
+    <string name="bg_cmd">命令</string>
+    <string name="bg_events">事件</string>
+    <string name="bg_out">输出</string>
+    <string name="bg_no_out">暂无输出。</string>
+    <string name="bg_watching">监视中 · %1$s · %2$s 个事件</string>
+    <string name="bg_running">运行中 · %1$s</string>
+    <string name="bg_expired_s">监视时间已到</string>
+    <string name="bg_noisy_s">已停止：事件过多</string>
+    <string name="bg_done_s">已完成</string>
+    <string name="bg_failed_s">失败（代码 %1$s）</string>
+    <string name="bg_killed_s">已停止</string>
+    <string name="bg_exec">运行中</string>
+    <string name="bg_watch_exec">监视中</string>
+    <string name="bg_bg">后台</string>
+</resources>
