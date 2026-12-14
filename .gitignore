@@ -18,3 +18,8 @@ local.properties
 CLAUDE.md
 planning/
 .kotlin/
+
+# Signing: keys and passwords never enter the repo
+keystore.properties
+*.jks
+*.keystore
