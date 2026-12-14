@@ -3,7 +3,7 @@
 <resources>
     <string name="chat_thinking">Réflexion…</string>
     <string name="chat_reasoning">Raisonnement</string>
-    <string name="chat_thought_for">réfléchi pendant %1$s %2$s</string>
+    <string name="chat_thought_for">Réfléchi pendant %1$s %2$s</string>
     <string name="chat_sec_one">seconde</string>
     <string name="chat_sec_many">secondes</string>
     <string name="chat_min_one">minute</string>
@@ -19,7 +19,7 @@
     <string name="tool_command">commande</string>
     <string name="tool_output">sortie</string>
     <string name="tool_no_output">aucune sortie</string>
-    <string name="tool_image">image</string>
+    <string name="tool_image">Image</string>
     <string name="tool_generic">Outil</string>
     <string name="tok_tip">Jetons du tour : ↑ invite lue, ↓ générés, R depuis le cache</string>
     <string name="readout_prefilling">prefilling</string>
@@ -38,9 +38,9 @@
     <string name="ask_expired">fermée sans réponse</string>
     <string name="file_gone">N\'est plus sur le disque</string>
     <string name="close">Fermer</string>
-    <string name="ask_cancel">annuler</string>
-    <string name="ask_yes">oui</string>
-    <string name="ask_no">non</string>
+    <string name="ask_cancel">Annuler</string>
+    <string name="ask_yes">Oui</string>
+    <string name="ask_no">Non</string>
     <string name="ask_type">Saisir une réponse</string>
     <string name="quiz_recommended">Recommandé</string>
     <string name="quiz_other">Autre chose</string>

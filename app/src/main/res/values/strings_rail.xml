@@ -4,13 +4,13 @@
     <string name="search_conv">Search conversations</string>
     <string name="rail_recent">recent</string>
     <string name="rail_projects">Projects</string>
-    <string name="new_session">new session</string>
+    <string name="new_session">New session</string>
     <string name="worktrees">Worktrees</string>
-    <string name="remove_project">remove from the list</string>
+    <string name="remove_project">Remove from the list</string>
     <string name="remove_project_q">Remove this project from the list?</string>
     <string name="remove_project_b">The folder and its sessions stay where they are.</string>
-    <string name="open_session">open</string>
-    <string name="delete_session">remove session</string>
+    <string name="open_session">Open</string>
+    <string name="delete_session">Remove session</string>
     <string name="delete_session_q">Delete conversation?</string>
     <string name="delete_session_b">This conversation will be moved to trash. You can restore it later.</string>
     <string name="loading">loading...</string>
@@ -27,7 +27,7 @@
     <string name="load_error">Could not load</string>
     <string name="restore_fail">could not restore the session</string>
     <string name="browse_title">project</string>
-    <string name="use_folder">use this folder</string>
+    <string name="use_folder">Use this folder</string>
     <string name="folder_up">up</string>
     <string name="no_sub">no subfolders here</string>
     <string name="trust_title">Project trust</string>
@@ -64,4 +64,9 @@
     <string name="incog_q">Leave incognito chat?</string>
     <string name="incog_b">This conversation will be discarded.</string>
     <string name="incog_ok">Discard</string>
+    <string name="mkdir_title">Create directory</string>
+    <string name="mkdir_name">Name</string>
+    <string name="mkdir_fail">Could not create the folder</string>
+    <string name="mkdir_exists">A folder with that name already exists here.</string>
+    <string name="mkdir_bad">Invalid folder name.</string>
 </resources>

@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -64,7 +65,7 @@ fun InputDialog(title: String, placeholder: String, ok: String, initial: String 
             )
             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Btn(stringResource(R.string.ask_cancel), false, Modifier.weight(1f), onDismiss)
-                Btn(ok, true, Modifier.weight(1f)) { go() }
+                Btn(ok, true, Modifier.weight(1f).alpha(if (text.isBlank()) 0.4f else 1f)) { go() }
             }
         }
     }

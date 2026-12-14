@@ -25,8 +25,8 @@
     <string name="ag_confirm_changes">Confirm changes?</string>
     <string name="ag_compaction_b">This action modifies pi\'s settings.json file.\nThe changes apply when pi remote restarts.</string>
     <string name="ag_discard_q">Discard changes?</string>
-    <string name="ag_yes">yes</string>
-    <string name="ag_no">no</string>
+    <string name="ag_yes">Yes</string>
+    <string name="ag_no">No</string>
     <string name="ag_steering_mode">Queue while working</string>
     <string name="ag_follow_up_mode">Follow-up queue</string>
     <string name="ag_transport">Transport</string>

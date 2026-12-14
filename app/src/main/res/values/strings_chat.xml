@@ -38,10 +38,10 @@
     <string name="ask_expired">closed without an answer</string>
     <string name="file_gone">No longer on disk</string>
     <string name="close">Close</string>
-    <string name="ask_cancel">cancel</string>
-    <string name="ask_yes">yes</string>
-    <string name="ask_no">no</string>
-    <string name="ask_type">type an answer</string>
+    <string name="ask_cancel">Cancel</string>
+    <string name="ask_yes">Yes</string>
+    <string name="ask_no">No</string>
+    <string name="ask_type">Type an answer</string>
     <string name="quiz_recommended">Recommended</string>
     <string name="quiz_other">Something else</string>
     <string name="quiz_skip">Skip</string>

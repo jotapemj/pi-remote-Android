@@ -6,11 +6,11 @@
     <string name="set_font">Font</string>
     <string name="set_font_size">Text size</string>
     <string name="set_font_system">System</string>
-    <string name="set_auto">auto</string>
-    <string name="set_light">light</string>
-    <string name="set_dark">dark</string>
-    <string name="set_pi_remote_settings">pi remote settings</string>
-    <string name="set_pi_agent_settings">pi agent settings</string>
+    <string name="set_auto">Auto</string>
+    <string name="set_light">Light</string>
+    <string name="set_dark">Dark</string>
+    <string name="set_pi_remote_settings">Pi remote settings</string>
+    <string name="set_pi_agent_settings">Pi agent settings</string>
     <string name="set_functions">Functions</string>
     <string name="set_trusted_paths">Trusted paths</string>
     <string name="set_whitelist">Firewall whitelist</string>

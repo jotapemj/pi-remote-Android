@@ -9,8 +9,8 @@
     <string name="set_auto">自动</string>
     <string name="set_light">浅色</string>
     <string name="set_dark">深色</string>
-    <string name="set_pi_remote_settings">pi remote 设置</string>
-    <string name="set_pi_agent_settings">pi agent 设置</string>
+    <string name="set_pi_remote_settings">Pi remote 设置</string>
+    <string name="set_pi_agent_settings">Pi agent 设置</string>
     <string name="set_functions">功能</string>
     <string name="set_trusted_paths">受信任路径</string>
     <string name="set_whitelist">防火墙白名单</string>

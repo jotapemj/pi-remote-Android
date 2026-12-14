@@ -4,12 +4,12 @@
     <string name="search_conv">Unterhaltungen suchen</string>
     <string name="rail_recent">zuletzt verwendet</string>
     <string name="rail_projects">Projekte</string>
-    <string name="new_session">neue Sitzung</string>
+    <string name="new_session">Neue Sitzung</string>
     <string name="worktrees">Worktrees</string>
-    <string name="remove_project">von der Liste entfernen</string>
+    <string name="remove_project">Von der Liste entfernen</string>
     <string name="remove_project_q">Dieses Projekt von der Liste entfernen?</string>
     <string name="remove_project_b">Der Ordner und seine Sitzungen bleiben, wo sie sind.</string>
-    <string name="open_session">öffnen</string>
+    <string name="open_session">Öffnen</string>
     <string name="delete_session">Sitzung entfernen</string>
     <string name="delete_session_q">Unterhaltung löschen?</string>
     <string name="delete_session_b">Diese Unterhaltung wird in den Papierkorb verschoben. Du kannst sie später wiederherstellen.</string>
@@ -27,7 +27,7 @@
     <string name="load_error">Konnte nicht geladen werden</string>
     <string name="restore_fail">Sitzung konnte nicht wiederhergestellt werden</string>
     <string name="browse_title">Projekt</string>
-    <string name="use_folder">diesen Ordner verwenden</string>
+    <string name="use_folder">Diesen Ordner verwenden</string>
     <string name="folder_up">hoch</string>
     <string name="no_sub">hier gibt es keine Unterordner</string>
     <string name="trust_title">Projektvertrauen</string>
@@ -64,4 +64,9 @@
     <string name="incog_q">Inkognito-Chat verlassen?</string>
     <string name="incog_b">Diese Unterhaltung wird verworfen.</string>
     <string name="incog_ok">Verwerfen</string>
+    <string name="mkdir_title">Verzeichnis erstellen</string>
+    <string name="mkdir_name">Name</string>
+    <string name="mkdir_fail">Ordner konnte nicht erstellt werden</string>
+    <string name="mkdir_exists">Hier gibt es bereits einen Ordner mit diesem Namen.</string>
+    <string name="mkdir_bad">Ungültiger Ordnername.</string>
 </resources>

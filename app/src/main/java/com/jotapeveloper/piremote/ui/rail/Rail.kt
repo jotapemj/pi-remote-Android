@@ -77,6 +77,8 @@ import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -107,6 +109,20 @@ class BridgeApi(private val http: OkHttpClient, private val base: HttpUrl, priva
 
     /** A folder for the project picker; null when blocked or unreachable. */
     suspend fun browse(path: String): JsonObject? = get("api/browse", "path" to path)
+
+    /** Creates a folder in the picker (bridge 0.139). Null when done, else the code and the bridge's error. */
+    suspend fun mkdir(path: String, name: String): Pair<Int, String>? = withContext(Dispatchers.IO) {
+        val url = base.newBuilder().addPathSegments("api/mkdir").addQueryParameter("token", token).build()
+        val body = buildJsonObject { put("path", path); put("name", name) }.toString()
+            .toRequestBody("application/json".toMediaType())
+        runCatching {
+            http.newCall(Request.Builder().url(url).post(body).build()).execute().use { r ->
+                if (r.isSuccessful) null
+                else r.code to (runCatching { (Json.parseToJsonElement(r.body?.string().orEmpty()) as? JsonObject)?.str("error") }.getOrNull()
+                    ?: "HTTP ${r.code}")
+            }
+        }.getOrElse { 0 to (it.message?.takeIf(String::isNotBlank) ?: it.javaClass.simpleName) }
+    }
 
     /** The trash of the known projects. Null if it couldn't be read. */
     suspend fun trash(): List<SessionRef>? =

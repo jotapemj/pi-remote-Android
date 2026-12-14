@@ -4,13 +4,13 @@
     <string name="search_conv">Buscar conversación</string>
     <string name="rail_recent">recientes</string>
     <string name="rail_projects">Proyectos</string>
-    <string name="new_session">sesión nueva</string>
+    <string name="new_session">Sesión nueva</string>
     <string name="worktrees">Worktrees</string>
-    <string name="remove_project">quitar de la lista</string>
+    <string name="remove_project">Quitar de la lista</string>
     <string name="remove_project_q">¿Quitar este proyecto de la lista?</string>
     <string name="remove_project_b">La carpeta y sus sesiones se quedan donde están.</string>
-    <string name="open_session">abrir</string>
-    <string name="delete_session">quitar sesión</string>
+    <string name="open_session">Abrir</string>
+    <string name="delete_session">Quitar sesión</string>
     <string name="delete_session_q">¿Eliminar conversación?</string>
     <string name="delete_session_b">Esta conversación se moverá a la papelera. Puedes restaurarla más adelante.</string>
     <string name="loading">cargando...</string>
@@ -27,7 +27,7 @@
     <string name="load_error">No se pudo cargar</string>
     <string name="restore_fail">no se pudo restaurar la sesión</string>
     <string name="browse_title">proyecto</string>
-    <string name="use_folder">usar esta carpeta</string>
+    <string name="use_folder">Usar esta carpeta</string>
     <string name="folder_up">subir</string>
     <string name="no_sub">aquí no hay subcarpetas</string>
     <string name="trust_title">Confianza del proyecto</string>
@@ -64,4 +64,9 @@
     <string name="incog_q">¿Salir del chat incógnito?</string>
     <string name="incog_b">Esta conversación se descartará.</string>
     <string name="incog_ok">Descartar</string>
+    <string name="mkdir_title">Crear directorio</string>
+    <string name="mkdir_name">Nombre</string>
+    <string name="mkdir_fail">No se pudo crear la carpeta</string>
+    <string name="mkdir_exists">Ya existe una carpeta con ese nombre aquí.</string>
+    <string name="mkdir_bad">Nombre de carpeta no válido.</string>
 </resources>

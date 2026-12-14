@@ -45,6 +45,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -254,50 +258,97 @@ fun CopyButton(text: String, modifier: Modifier = Modifier, framed: Boolean = tr
     }
 }
 
-// --- tables: instrument grid, data in mono; own horizontal scroll when wide
+// --- tables: instrument grid; too wide for the chat -> one card per row (web v0.139)
 
 private val CELL_MIN = 56.dp
 private val CELL_MAX = 240.dp
 
+/** Grid if it fits the width, cards if not. Measured again on every width or font change. */
 @Composable
 private fun TableView(t: Block.Table, chat: TextStyle) {
+    SubcomposeLayout(Modifier.fillMaxWidth()) { cs ->
+        val grid = subcompose("grid") { TableGrid(t, chat) }.first().measure(Constraints())
+        val fits = grid.width <= cs.maxWidth
+        val shown = if (fits) grid else subcompose("cards") { TableCards(t, chat) }.first().measure(cs.copy(minHeight = 0))
+        layout(if (fits) shown.width else cs.maxWidth, shown.height) { shown.place(0, 0) }
+    }
+}
+
+@Composable
+private fun TableGrid(t: Block.Table, chat: TextStyle) {
     val c = Pi.colors
     // the chat's own font at .93em, 1.5 line height (web: .said table)
     val cellStyle = chat.copy(fontSize = chat.fontSize * 0.93f, lineHeight = 1.5.em)
     val cols = t.head.size
-    Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-        Layout(
-            content = {
-                t.head.forEachIndexed { k, h ->
-                    Cell(rich(h, c), cellStyle.copy(fontWeight = FontWeight.SemiBold), c.amber, c.raise, t.align[k])
-                }
-                t.rows.forEachIndexed { r, row ->
-                    val bg = if (r % 2 == 1) c.surface else Color.Transparent
-                    row.forEachIndexed { k, cell ->
-                        Cell(rich(cell, c), cellStyle, if (k == 0) c.ink else c.dim, bg, t.align[k])
-                    }
-                }
-            },
-            modifier = Modifier.border(1.dp, c.rule),
-        ) { measurables, _ ->
-            if (cols == 0) return@Layout layout(0, 0) {}
-            val min = CELL_MIN.roundToPx()
-            val max = CELL_MAX.roundToPx()
-            val rows = measurables.size / cols
-            // column width: widest cell, wrapped at the cap
-            val widths = IntArray(cols) { k ->
-                (0 until rows).maxOf { r -> measurables[r * cols + k].maxIntrinsicWidth(Constraints.Infinity) }.coerceIn(min, max)
+    Layout(
+        content = {
+            t.head.forEachIndexed { k, h ->
+                Cell(rich(h, c), cellStyle.copy(fontWeight = FontWeight.SemiBold), c.amber, c.raise, t.align[k])
             }
-            // row height from intrinsics (a Measurable may be measured once):
-            // every cell of a row as tall as the tallest, so stripes and borders line up
-            val heights = IntArray(rows) { r -> (0 until cols).maxOf { k -> measurables[r * cols + k].minIntrinsicHeight(widths[k]) } }
-            val sized = measurables.mapIndexed { i, m -> m.measure(Constraints.fixed(widths[i % cols], heights[i / cols])) }
-            layout(widths.sum(), heights.sum()) {
-                var y = 0
-                for (r in 0 until rows) {
-                    var x = 0
-                    for (k in 0 until cols) { sized[r * cols + k].place(x, y); x += widths[k] }
-                    y += heights[r]
+            t.rows.forEachIndexed { r, row ->
+                val bg = if (r % 2 == 1) c.surface else Color.Transparent
+                row.forEachIndexed { k, cell ->
+                    Cell(rich(cell, c), cellStyle, if (k == 0) c.ink else c.dim, bg, t.align[k])
+                }
+            }
+        },
+        modifier = Modifier.border(1.dp, c.rule),
+    ) { measurables, _ ->
+        if (cols == 0) return@Layout layout(0, 0) {}
+        val min = CELL_MIN.roundToPx()
+        val max = CELL_MAX.roundToPx()
+        val rows = measurables.size / cols
+        // column width: widest cell, wrapped at the cap
+        val widths = IntArray(cols) { k ->
+            (0 until rows).maxOf { r -> measurables[r * cols + k].maxIntrinsicWidth(Constraints.Infinity) }.coerceIn(min, max)
+        }
+        // row height from intrinsics (a Measurable may be measured once):
+        // every cell of a row as tall as the tallest, so stripes and borders line up
+        val heights = IntArray(rows) { r -> (0 until cols).maxOf { k -> measurables[r * cols + k].minIntrinsicHeight(widths[k]) } }
+        val sized = measurables.mapIndexed { i, m -> m.measure(Constraints.fixed(widths[i % cols], heights[i / cols])) }
+        layout(widths.sum(), heights.sum()) {
+            var y = 0
+            for (r in 0 until rows) {
+                var x = 0
+                for (k in 0 until cols) { sized[r * cols + k].place(x, y); x += widths[k] }
+                y += heights[r]
+            }
+        }
+    }
+}
+
+/**
+ * One card per row: a short first cell (<= 40 chars in every row) is the title,
+ * the rest "header value" pairs; empty cells skipped; a thin rule between cards.
+ */
+@Composable
+private fun TableCards(t: Block.Table, chat: TextStyle) {
+    val c = Pi.colors
+    val style = chat.copy(fontSize = chat.fontSize * 0.93f, lineHeight = 1.5.em)
+    val head = t.head.map { rich(it, c) }
+    val rows = t.rows.map { r -> r.map { rich(it, c) } }
+    val titled = head.size > 1 && rows.all { it.getOrNull(0)?.text?.trim()?.length ?: 0 in 1..40 }
+    val from = if (titled) 1 else 0
+    // label column: the widest header, at most 40% of the width
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val cap = maxWidth * 0.4f
+        val labelW = with(LocalDensity.current) {
+            (head.drop(from).maxOfOrNull { measurer.measure(it, style).size.width } ?: 0).toDp()
+        }.coerceAtMost(cap)
+        Column(Modifier.fillMaxWidth()) {
+            rows.forEachIndexed { i, row ->
+                if (i > 0) Box(Modifier.fillMaxWidth().padding(vertical = 10.dp).height(1.dp).background(c.rule))
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (titled) RichText(row[0], style.copy(fontWeight = FontWeight.SemiBold), c.ink)
+                    for (k in from until head.size) {
+                        val v = row.getOrNull(k) ?: continue
+                        if (v.text.isBlank()) continue
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            RichText(head[k], style, c.faint, Modifier.width(labelW))
+                            RichText(v, style, c.ink, Modifier.weight(1f))
+                        }
+                    }
                 }
             }
         }

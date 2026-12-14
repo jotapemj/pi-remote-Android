@@ -38,9 +38,9 @@
     <string name="ask_expired">ohne Antwort geschlossen</string>
     <string name="file_gone">Nicht mehr auf der Festplatte</string>
     <string name="close">Schließen</string>
-    <string name="ask_cancel">abbrechen</string>
-    <string name="ask_yes">ja</string>
-    <string name="ask_no">nein</string>
+    <string name="ask_cancel">Abbrechen</string>
+    <string name="ask_yes">Ja</string>
+    <string name="ask_no">Nein</string>
     <string name="ask_type">Antwort eingeben</string>
     <string name="quiz_recommended">Empfohlen</string>
     <string name="quiz_other">Etwas anderes</string>

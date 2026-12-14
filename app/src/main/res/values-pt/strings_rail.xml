@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="add_project">adicionar projeto</string>
+    <string name="add_project">Adicionar projeto</string>
     <string name="search_conv">Pesquisar conversa</string>
     <string name="rail_recent">recentes</string>
     <string name="rail_projects">Projetos</string>
-    <string name="new_session">nova sessão</string>
+    <string name="new_session">Nova sessão</string>
     <string name="worktrees">Worktrees</string>
-    <string name="remove_project">remover da lista</string>
+    <string name="remove_project">Remover da lista</string>
     <string name="remove_project_q">Remover este projeto da lista?</string>
     <string name="remove_project_b">A pasta e as sessões ficam onde estão.</string>
-    <string name="open_session">abrir</string>
-    <string name="delete_session">remover sessão</string>
+    <string name="open_session">Abrir</string>
+    <string name="delete_session">Remover sessão</string>
     <string name="delete_session_q">Eliminar conversa?</string>
     <string name="delete_session_b">Esta conversa será movida para o lixo. Podes restaurá-la mais tarde.</string>
     <string name="loading">a carregar…</string>
@@ -27,7 +27,7 @@
     <string name="load_error">Não foi possível carregar</string>
     <string name="restore_fail">não foi possível restaurar a sessão</string>
     <string name="browse_title">projeto</string>
-    <string name="use_folder">usar esta pasta</string>
+    <string name="use_folder">Usar esta pasta</string>
     <string name="folder_up">subir</string>
     <string name="no_sub">não há subpastas aqui</string>
     <string name="trust_title">Confiança do projeto</string>
@@ -64,4 +64,9 @@
     <string name="incog_q">Sair do chat incógnito?</string>
     <string name="incog_b">Esta conversa será descartada.</string>
     <string name="incog_ok">Descartar</string>
+    <string name="mkdir_title">Criar diretório</string>
+    <string name="mkdir_name">Nome</string>
+    <string name="mkdir_fail">Não foi possível criar a pasta</string>
+    <string name="mkdir_exists">Já existe uma pasta com esse nome aqui.</string>
+    <string name="mkdir_bad">Nome de pasta inválido.</string>
 </resources>

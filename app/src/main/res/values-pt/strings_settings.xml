@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="set_appearance">aparência</string>
-    <string name="set_language">idioma</string>
+    <string name="set_appearance">Aparência</string>
+    <string name="set_language">Idioma</string>
     <string name="set_theme">Tema</string>
-    <string name="set_font">tipo de letra</string>
-    <string name="set_font_size">tamanho do texto</string>
+    <string name="set_font">Tipo de letra</string>
+    <string name="set_font_size">Tamanho do texto</string>
     <string name="set_font_system">Sistema</string>
-    <string name="set_auto">auto</string>
-    <string name="set_light">clara</string>
-    <string name="set_dark">escura</string>
-    <string name="set_pi_remote_settings">ajustes de pi remote</string>
-    <string name="set_pi_agent_settings">ajustes de pi agent</string>
+    <string name="set_auto">Auto</string>
+    <string name="set_light">Clara</string>
+    <string name="set_dark">Escura</string>
+    <string name="set_pi_remote_settings">Ajustes de pi remote</string>
+    <string name="set_pi_agent_settings">Ajustes de pi agent</string>
     <string name="set_functions">Funções</string>
     <string name="set_trusted_paths">Caminhos confiáveis</string>
     <string name="set_whitelist">Lista branca do firewall</string>
@@ -22,9 +22,9 @@
     <string name="set_upd_hint">Na máquina onde corre o pi remote, na pasta dele:</string>
     <string name="set_upd_restart">Depois, reinicia-o com /restart.</string>
     <string name="set_view_github">Ver no GitHub</string>
-    <string name="set_help">ajuda</string>
-    <string name="set_about">sobre o pi-remote</string>
-    <string name="set_donate">doar</string>
+    <string name="set_help">Ajuda</string>
+    <string name="set_about">Sobre o pi-remote</string>
+    <string name="set_donate">Doar</string>
     <string name="set_access">Acesso</string>
     <string name="set_access_off">desativado</string>
     <string name="set_token_run">protegido com token temporário</string>

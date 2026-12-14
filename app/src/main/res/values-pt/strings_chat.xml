@@ -3,7 +3,7 @@
 <resources>
     <string name="chat_thinking">A pensar…</string>
     <string name="chat_reasoning">Raciocínio</string>
-    <string name="chat_thought_for">pensou durante %1$s %2$s</string>
+    <string name="chat_thought_for">Pensou durante %1$s %2$s</string>
     <string name="chat_sec_one">segundo</string>
     <string name="chat_sec_many">segundos</string>
     <string name="chat_min_one">minuto</string>
@@ -19,7 +19,7 @@
     <string name="tool_command">comando</string>
     <string name="tool_output">saída</string>
     <string name="tool_no_output">sem saída</string>
-    <string name="tool_image">imagem</string>
+    <string name="tool_image">Imagem</string>
     <string name="tool_generic">Ferramenta</string>
     <string name="tok_tip">Tokens do turno: ↑ prompt lido, ↓ gerados, R da cache</string>
     <string name="readout_prefilling">prefilling</string>
@@ -38,10 +38,10 @@
     <string name="ask_expired">fechada sem resposta</string>
     <string name="file_gone">Já não está no disco</string>
     <string name="close">Fechar</string>
-    <string name="ask_cancel">cancelar</string>
-    <string name="ask_yes">sim</string>
-    <string name="ask_no">não</string>
-    <string name="ask_type">digite a resposta</string>
+    <string name="ask_cancel">Cancelar</string>
+    <string name="ask_yes">Sim</string>
+    <string name="ask_no">Não</string>
+    <string name="ask_type">Digite a resposta</string>
     <string name="quiz_recommended">Recomendado</string>
     <string name="quiz_other">Outra coisa</string>
     <string name="quiz_skip">Omitir</string>

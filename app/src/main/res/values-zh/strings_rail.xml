@@ -64,4 +64,9 @@
     <string name="incog_q">离开无痕聊天？</string>
     <string name="incog_b">此对话将被丢弃。</string>
     <string name="incog_ok">丢弃</string>
+    <string name="mkdir_title">创建目录</string>
+    <string name="mkdir_name">名称</string>
+    <string name="mkdir_fail">无法创建文件夹</string>
+    <string name="mkdir_exists">此处已存在同名文件夹。</string>
+    <string name="mkdir_bad">文件夹名称无效。</string>
 </resources>

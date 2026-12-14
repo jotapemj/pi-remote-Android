@@ -92,6 +92,8 @@ data class Confirm(
     val onChecked: ((Boolean) -> Unit)? = null,
     /** The OK is destructive: red. */
     val bad: Boolean = false,
+    /** Just telling: OK only, no Cancel. */
+    val info: Boolean = false,
 )
 
 /** What a command can do. */
@@ -275,7 +277,7 @@ fun ConfirmDialog(q: Confirm, onDismiss: () -> Unit) {
                     onDismiss(); q.onChecked?.invoke(ticked) ?: q.onOk()
                 }
                 q.extra?.let { (label, run) -> DialogButton(label, primary = false) { onDismiss(); q.onChecked?.invoke(ticked); run() } }
-                DialogButton(stringResource(R.string.ask_cancel), primary = false, onClick = onDismiss)
+                if (!q.info) DialogButton(stringResource(R.string.ask_cancel), primary = false, onClick = onDismiss)
             }
         }
     }

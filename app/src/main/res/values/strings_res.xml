@@ -24,9 +24,9 @@
     <string name="rs_store_packages">Pi.dev packages</string>
     <string name="rs_store_search_hint">Search packages</string>
     <string name="rs_all_types">All types</string>
-    <string name="rs_type_ext">extension</string>
-    <string name="rs_type_skill">skill</string>
-    <string name="rs_type_prompt">prompt</string>
+    <string name="rs_type_ext">Extension</string>
+    <string name="rs_type_skill">Skill</string>
+    <string name="rs_type_prompt">Prompt</string>
     <string name="rs_store_installed">Installed</string>
     <string name="rs_sort_downloads">Most downloads</string>
     <string name="rs_sort_recent">Recently published</string>

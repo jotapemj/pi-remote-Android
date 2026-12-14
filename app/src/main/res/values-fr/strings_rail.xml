@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="add_project">ajouter un projet</string>
+    <string name="add_project">Ajouter un projet</string>
     <string name="search_conv">Rechercher une conversation</string>
     <string name="rail_recent">récents</string>
     <string name="rail_projects">Projets</string>
-    <string name="new_session">nouvelle session</string>
+    <string name="new_session">Nouvelle session</string>
     <string name="worktrees">Worktrees</string>
-    <string name="remove_project">retirer de la liste</string>
+    <string name="remove_project">Retirer de la liste</string>
     <string name="remove_project_q">Retirer ce projet de la liste ?</string>
     <string name="remove_project_b">Le dossier et ses sessions restent où ils sont.</string>
-    <string name="open_session">ouvrir</string>
-    <string name="delete_session">supprimer la session</string>
+    <string name="open_session">Ouvrir</string>
+    <string name="delete_session">Supprimer la session</string>
     <string name="delete_session_q">Supprimer la conversation ?</string>
     <string name="delete_session_b">Cette conversation sera déplacée dans la corbeille. Vous pourrez la restaurer plus tard.</string>
     <string name="loading">chargement…</string>
@@ -27,7 +27,7 @@
     <string name="load_error">Chargement impossible</string>
     <string name="restore_fail">impossible de restaurer la session</string>
     <string name="browse_title">Projet</string>
-    <string name="use_folder">utiliser ce dossier</string>
+    <string name="use_folder">Utiliser ce dossier</string>
     <string name="folder_up">monter</string>
     <string name="no_sub">aucun sous-dossier ici</string>
     <string name="trust_title">Confiance du projet</string>
@@ -64,4 +64,9 @@
     <string name="incog_q">Quitter le chat incognito ?</string>
     <string name="incog_b">Cette conversation sera supprimée.</string>
     <string name="incog_ok">Supprimer</string>
+    <string name="mkdir_title">Créer un dossier</string>
+    <string name="mkdir_name">Nom</string>
+    <string name="mkdir_fail">Impossible de créer le dossier</string>
+    <string name="mkdir_exists">Un dossier portant ce nom existe déjà ici.</string>
+    <string name="mkdir_bad">Nom de dossier invalide.</string>
 </resources>

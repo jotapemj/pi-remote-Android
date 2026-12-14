@@ -1,6 +1,7 @@
 package com.jotapeveloper.piremote.ui.rail
 
 import com.jotapeveloper.piremote.ui.common.SheetProps
+import com.jotapeveloper.piremote.ui.common.InputDialog
 import com.jotapeveloper.piremote.ui.common.SlowClose
 import com.jotapeveloper.piremote.ui.common.pillOnly
 import com.jotapeveloper.piremote.ui.common.sheetVeil
@@ -35,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -100,8 +102,10 @@ fun BrowseSheet(
     val c = Pi.colors
     var at by remember { mutableStateOf("") }
     var listing by remember { mutableStateOf<Listing?>(null) }
+    var reload by remember { mutableIntStateOf(0) }
+    var naming by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(at, api) {
+    LaunchedEffect(at, api, reload) {
         // a blocked folder answers 403: stay where we are
         api?.browse(at)?.let { listing = Listing(it) }
     }
@@ -145,6 +149,26 @@ fun BrowseSheet(
                 }
                 Text(Paths.tilde(l.path, home), Modifier.weight(1f).padding(start = 6.dp), style = MonoData.copy(fontSize = 13.sp),
                     color = c.dim, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // new folder here: it shows up in the list, nothing opens
+                Box(Modifier.padding(start = 6.dp).clip(RoundedCornerShape(8.dp))
+                    .pressable(stringResource(R.string.mkdir_title)) { naming = true }.padding(8.dp)) {
+                    Icon(painterResource(R.drawable.ic_new_folder), stringResource(R.string.mkdir_title), Modifier.size(20.dp), tint = c.dim)
+                }
+            }
+            if (naming) InputDialog(strings(R.string.mkdir_title), strings(R.string.mkdir_name), strings(R.string.set_confirm),
+                onDismiss = { naming = false }) { name ->
+                val where = l.path
+                scope.launch {
+                    val err = if (api == null) 0 to "" else api.mkdir(where, name)
+                    if (err == null) { reload++; return@launch }
+                    val (code, e) = err
+                    val body = when {
+                        code == 409 && "exists" in e -> strings(R.string.mkdir_exists)
+                        code == 400 && ("name" in e || "character" in e) -> strings(R.string.mkdir_bad)
+                        else -> e
+                    }
+                    confirm(Confirm(strings(R.string.mkdir_fail), body, onOk = {}, info = true))
+                }
             }
             val shape = RoundedCornerShape(10.dp)
             Box(
