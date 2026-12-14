@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">pi remote</string>
-    <string name="login_title">Connect to your PC</string>
-    <string name="login_subtitle">pi remote talks to the bridge running next to pi on your computer.</string>
     <string name="login_scan">Scan QR code</string>
+    <string name="login_help">Help</string>
+    <string name="login_help_title">How to connect</string>
     <string name="login_scan_hint">On the PC: Settings → Connect device</string>
-    <string name="login_or">or enter it by hand</string>
     <string name="login_address">Address</string>
     <string name="login_token">Token</string>
-    <string name="login_paste_hint">Pasting the full startup link fills in both.</string>
     <string name="login_connect">Connect</string>
     <string name="login_connecting">Connecting…</string>
     <string name="show_token">Show token</string>

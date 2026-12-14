@@ -62,7 +62,8 @@ The first launch asks how to reach the bridge:
 - **Scan the QR code.** On the PC, open the web client and go to
   **Settings → Connect device**. Scan the code; the PC shows the device and a
   four-digit check code, and the phone receives the token only after the PC
-  approves it. The QR code never carries the token.
+  approves it. The QR code never carries the token. **Help**, below the scan
+  button, plays a short animation of where the code is on the PC.
 - **Enter it by hand.** The address (`100.x.y.z:8770`, a `*.ts.net` name, or
   a full URL) and the token printed by the bridge at startup.
 

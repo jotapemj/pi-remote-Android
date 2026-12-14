@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="login_title">Mit deinem PC verbinden</string>
-    <string name="login_subtitle">pi remote spricht mit der Bridge, die neben pi auf deinem Computer läuft.</string>
     <string name="login_scan">QR-Code scannen</string>
+    <string name="login_help">Hilfe</string>
+    <string name="login_help_title">So verbindest du dich</string>
     <string name="login_scan_hint">Am PC: Einstellungen → Gerät verbinden</string>
-    <string name="login_or">oder von Hand eingeben</string>
     <string name="login_address">Adresse</string>
     <string name="login_token">Token</string>
-    <string name="login_paste_hint">Der vollständige Startlink füllt beide Felder aus.</string>
     <string name="login_connect">Verbinden</string>
     <string name="login_connecting">Verbinde…</string>
     <string name="show_token">Token anzeigen</string>

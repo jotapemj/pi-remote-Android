@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="login_title">Ligar ao teu PC</string>
-    <string name="login_subtitle">O pi remote fala com a ponte que corre ao lado do pi no teu computador.</string>
     <string name="login_scan">Ler código QR</string>
+    <string name="login_help">Ajuda</string>
+    <string name="login_help_title">Como ligar</string>
     <string name="login_scan_hint">No PC: Definições → Ligar dispositivo</string>
-    <string name="login_or">ou introduz à mão</string>
     <string name="login_address">Endereço</string>
     <string name="login_token">Token</string>
-    <string name="login_paste_hint">Colar o link de arranque completo preenche os dois.</string>
     <string name="login_connect">Ligar</string>
     <string name="login_connecting">A ligar…</string>
     <string name="show_token">Mostrar token</string>

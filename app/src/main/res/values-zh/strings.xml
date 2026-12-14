@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="login_title">连接到你的电脑</string>
-    <string name="login_subtitle">pi remote 与你电脑上和 pi 一起运行的桥接程序通信。</string>
     <string name="login_scan">扫描二维码</string>
+    <string name="login_help">帮助</string>
+    <string name="login_help_title">如何连接</string>
     <string name="login_scan_hint">在电脑上：设置 → 连接设备</string>
-    <string name="login_or">或手动输入</string>
     <string name="login_address">地址</string>
     <string name="login_token">令牌</string>
-    <string name="login_paste_hint">粘贴完整的启动链接会同时填好两项。</string>
     <string name="login_connect">连接</string>
     <string name="login_connecting">正在连接…</string>
     <string name="show_token">显示令牌</string>

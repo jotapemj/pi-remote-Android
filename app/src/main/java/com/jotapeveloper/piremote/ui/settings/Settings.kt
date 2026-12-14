@@ -313,7 +313,7 @@ private fun MenuSheet(state: androidx.compose.material3.SheetState, onDismiss: (
 @Composable
 internal fun PickRow(
     icon: Int?, label: String, value: String? = null, chevron: Boolean = false, hint: String? = null,
-    tint: Color? = null, check: Boolean = false, end: Int? = null, onClick: () -> Unit,
+    tint: Color? = null, check: Boolean = false, end: Int? = null, bar: Boolean = true, onClick: () -> Unit,
 ) {
     val c = Pi.colors
     val shape = RoundedCornerShape(12.dp)
@@ -325,7 +325,7 @@ internal fun PickRow(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MarqueeText(label, Modifier.weight(1f, fill = false), androidx.compose.material3.LocalTextStyle.current.copy(fontSize = 14.sp), tint ?: c.ink)
-                value?.let { Text("  | $it", fontSize = 14.sp, color = c.faint, maxLines = 1) }
+                value?.let { Text(if (bar) "  | $it" else "  $it", fontSize = 14.sp, color = c.faint, maxLines = 1) }
             }
             hint?.let { MarqueeText(it, Modifier.padding(top = 3.dp), MonoData.copy(fontSize = 12.sp, lineHeight = 17.sp), c.faint) }
         }
@@ -406,7 +406,7 @@ private fun ColumnScope.AppearancePage(prefs: Prefs) {
     val c = Pi.colors
     val look by prefs.look.collectAsStateLocal()
     var theme by remember { mutableStateOf(false) }
-    PickRow(R.drawable.ic_palette, stringResource(R.string.set_theme), value = familyName(look.family), chevron = true) { theme = true }
+    PickRow(R.drawable.ic_palette, stringResource(R.string.set_theme), value = familyName(look.family), chevron = true, bar = false) { theme = true }
     if (theme) ThemeDialog(prefs) { theme = false }
     // reading font: the short name, five don't fit with the long ones
     Card(stringResource(R.string.set_font)) {
@@ -435,8 +435,6 @@ private fun ColumnScope.AppearancePage(prefs: Prefs) {
                     activeTickColor = c.onAmber, inactiveTickColor = c.dim))
             Text("A", fontSize = 20.sp, color = c.dim)
         }
-        Text(stringResource(R.string.empty_chat), fontFamily = look.font.family, fontSize = chatSp(look.chatSp).sp, lineHeight = (chatSp(look.chatSp) * 1.5f).sp,
-            color = c.ink, modifier = Modifier.padding(top = 6.dp))
     }
 }
 

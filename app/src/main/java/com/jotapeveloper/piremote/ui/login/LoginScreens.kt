@@ -2,6 +2,14 @@ package com.jotapeveloper.piremote.ui.login
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
+import coil3.gif.AnimatedImageDecoder
+import coil3.gif.GifDecoder
+import coil3.request.ImageRequest
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,6 +23,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,7 +67,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -122,13 +136,10 @@ private fun FormScreen(ui: LoginUi, vm: LoginViewModel) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             AppMark()
-            Spacer(Modifier.height(20.dp))
-            Text(stringResource(R.string.login_title), style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold, color = c.ink, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.login_subtitle), style = MaterialTheme.typography.bodyMedium,
-                color = c.dim, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(6.dp))
+            Image(painterResource(R.drawable.pi_wordmark), stringResource(R.string.app_name),
+                Modifier.width(150.dp), colorFilter = ColorFilter.tint(c.ink))
+            Spacer(Modifier.height(36.dp))
 
             Button(
                 onClick = vm::openScanner,
@@ -141,16 +152,16 @@ private fun FormScreen(ui: LoginUi, vm: LoginViewModel) {
                 Spacer(Modifier.width(10.dp))
                 Text(stringResource(R.string.login_scan), fontWeight = FontWeight.SemiBold)
             }
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.login_scan_hint), style = MaterialTheme.typography.bodySmall, color = c.faint)
+            Spacer(Modifier.height(10.dp))
+            var help by rememberSaveable { mutableStateOf(false) }
+            Text(stringResource(R.string.login_help),
+                Modifier.clip(RoundedCornerShape(6.dp)).clickable { help = true }.padding(horizontal = 8.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = c.amber,
+                textDecoration = TextDecoration.Underline)
+            if (help) HelpDialog { help = false }
 
             Spacer(Modifier.height(28.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                HorizontalDivider(Modifier.weight(1f), color = c.rule)
-                Text(stringResource(R.string.login_or), Modifier.padding(horizontal = 12.dp),
-                    style = MaterialTheme.typography.labelMedium, color = c.faint)
-                HorizontalDivider(Modifier.weight(1f), color = c.rule)
-            }
+            HorizontalDivider(color = c.rule)
             Spacer(Modifier.height(20.dp))
 
             OutlinedTextField(
@@ -186,9 +197,6 @@ private fun FormScreen(ui: LoginUi, vm: LoginViewModel) {
                 shape = RoundedCornerShape(12.dp), colors = fieldColors,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.login_paste_hint), Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.bodySmall, color = c.faint)
 
             AnimatedVisibility(visible = ui.error != null) {
                 ErrorLine(ui.error)
@@ -216,16 +224,52 @@ private fun FormScreen(ui: LoginUi, vm: LoginViewModel) {
     }
 }
 
-/** The app icon itself: the pi cube on its graphite plate, in every theme. */
+/** The pi cube alone, no plate. It is white: inverted on light themes. */
 @Composable
 private fun AppMark() {
-    Box(
-        Modifier.size(76.dp)
-            .background(Color(0xFF12151A), RoundedCornerShape(20.dp))
-            .border(1.dp, Pi.colors.rule, RoundedCornerShape(20.dp)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(painterResource(R.drawable.pi_cube), null, Modifier.size(48.dp))
+    val invert = if (Pi.colors.isDark) null else ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+        -1f, 0f, 0f, 0f, 255f, 0f, -1f, 0f, 0f, 255f, 0f, 0f, -1f, 0f, 255f, 0f, 0f, 0f, 1f, 0f)))
+    Image(painterResource(R.drawable.pi_cube), null, Modifier.size(96.dp), colorFilter = invert)
+}
+
+/** How to pair: the PC animation and where to find the QR on the PC. */
+@Composable
+private fun HelpDialog(onDismiss: () -> Unit) {
+    val c = Pi.colors
+    Dialog(onDismiss) {
+        val shape = RoundedCornerShape(18.dp)
+        Column(
+            Modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp, c.rule, shape).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.login_help_title), style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold, color = c.ink)
+            HelpAnimation()
+            Text(stringResource(R.string.login_scan_hint), style = MaterialTheme.typography.bodyMedium, color = c.dim)
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(46.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = c.amber, contentColor = c.onAmber),
+            ) { Text(stringResource(R.string.ok), fontWeight = FontWeight.SemiBold) }
+        }
+    }
+}
+
+/** The web's Settings → Connect device, looping. GIF decoder only here, not in the global loader. */
+@Composable
+private fun HelpAnimation() {
+    val ctx = LocalContext.current
+    val request = remember {
+        ImageRequest.Builder(ctx).data("file:///android_asset/connect_help.gif")
+            .decoderFactory(if (Build.VERSION.SDK_INT >= 28) AnimatedImageDecoder.Factory() else GifDecoder.Factory())
+            .build()
+    }
+    val shape = RoundedCornerShape(12.dp)
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        AsyncImage(request, null,
+            Modifier.heightIn(max = 460.dp).aspectRatio(540f / 960f).clip(shape).border(1.dp, Pi.colors.rule, shape),
+            contentScale = ContentScale.Fit)
     }
 }
 

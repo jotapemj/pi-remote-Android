@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="login_title">Se connecter à ton PC</string>
-    <string name="login_subtitle">pi remote parle au pont qui tourne à côté de pi sur ton ordinateur.</string>
     <string name="login_scan">Scanner le QR code</string>
+    <string name="login_help">Aide</string>
+    <string name="login_help_title">Comment se connecter</string>
     <string name="login_scan_hint">Sur le PC : Réglages → Connecter un appareil</string>
-    <string name="login_or">ou saisis-le à la main</string>
     <string name="login_address">Adresse</string>
     <string name="login_token">Jeton</string>
-    <string name="login_paste_hint">Coller le lien de démarrage complet remplit les deux.</string>
     <string name="login_connect">Se connecter</string>
     <string name="login_connecting">Connexion…</string>
     <string name="show_token">Afficher le jeton</string>
