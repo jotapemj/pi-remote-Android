@@ -185,8 +185,8 @@ class ComposerModel(
             runLine(t)
             return true
         }
-        // uploads go when picked; until they finish, nothing is sent
-        if (att.any { it.busy }) { note(R.string.upload_wait); return false }
+        // uploads go when picked; until they finish, nothing is sent (the key is dimmed)
+        if (att.any { it.busy }) return false
         val images = att.mapNotNull { it.image }
         val files = att.filter { it.image == null }.mapNotNull { it.key }
         val imageFiles = att.filter { it.image != null }.mapNotNull { it.key }
@@ -418,7 +418,8 @@ fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, mod
                 }
                 PlusMenu(menu, { menu = false; menuShut[0] = android.os.SystemClock.uptimeMillis() }, pick)
             }
-            SendKey(btn, Modifier.padding(end = 9.dp)) {
+            val uploading = btn == Btn.GO && model.attachments.any { it.busy }
+            SendKey(btn, uploading, Modifier.padding(end = 9.dp)) {
                 when (btn) {
                     Btn.GO, Btn.CONFIRM -> model.submit()
                     Btn.HALT, Btn.WAIT_HALT -> model.stop()
@@ -448,11 +449,11 @@ private fun SlashKey(enabled: Boolean, on: Boolean, modifier: Modifier, onClick:
 
 /** Send and stop share one key and cross-fade (web: .send and its states). */
 @Composable
-private fun SendKey(btn: Btn, modifier: Modifier, onClick: () -> Unit) {
+private fun SendKey(btn: Btn, locked: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val c = Pi.colors
     val shown = btn != Btn.HIDDEN
     val scale by animateFloatAsState(if (shown) 1f else 0.6f, tween(200, easing = PiEase), label = "scale")
-    val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(180), label = "alpha")
+    val alpha by animateFloatAsState(if (!shown) 0f else if (locked) 0.4f else 1f, tween(180), label = "alpha")
     val muted = btn == Btn.HALT || btn == Btn.WAIT_HALT
     val bg by animateColorAsState(if (muted) c.raise else c.amber, tween(180), label = "bg")
     val ink = if (muted) c.ink else c.onAmber
@@ -461,7 +462,7 @@ private fun SendKey(btn: Btn, modifier: Modifier, onClick: () -> Unit) {
         modifier.size(36.dp).graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }
             .clip(CircleShape).background(bg)
             .then(if (muted) Modifier.border(1.dp, c.dim, CircleShape) else Modifier)
-            .then(if (shown) Modifier.pressable(label, onClick) else Modifier),
+            .then(if (shown && !locked) Modifier.pressable(label, onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         AnimatedContent(btn, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(180)) }, label = "key") { b ->

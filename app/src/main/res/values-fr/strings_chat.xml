@@ -79,7 +79,6 @@
     <string name="pm_files">Fichiers</string>
     <string name="upload_fail">échec</string>
     <string name="upload_big">%1$s dépasse 100 Mo</string>
-    <string name="upload_wait">Envoi des fichiers en cours</string>
     <string name="copy_msg">Copier le message</string>
     <string name="sel_text">Sélectionner le texte</string>
     <string name="title_set">Titre de la conversation</string>

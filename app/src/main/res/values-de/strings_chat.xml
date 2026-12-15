@@ -79,7 +79,6 @@
     <string name="pm_files">Dateien</string>
     <string name="upload_fail">Fehler</string>
     <string name="upload_big">%1$s ist größer als 100 MB</string>
-    <string name="upload_wait">Dateien werden noch hochgeladen</string>
     <string name="copy_msg">Nachricht kopieren</string>
     <string name="sel_text">Text auswählen</string>
     <string name="title_set">Titel der Unterhaltung</string>

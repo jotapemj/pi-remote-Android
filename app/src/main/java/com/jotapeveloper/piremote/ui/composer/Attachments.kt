@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -230,8 +231,11 @@ private fun Tile(a: Attachment, onRemove: () -> Unit) {
     val c = Pi.colors
     val shape = RoundedCornerShape(10.dp)
     val img = a.image
+    val veil by animateFloatAsState(if (a.busy) 1f else 0f, tween(300), label = "veil")
+    val pct by animateFloatAsState(if (a.key != null) 1f else a.pct / 100f, tween(150), label = "pct")
     Box(
-        Modifier.height(80.dp).width(if (img != null) 80.dp else 200.dp).clip(shape).background(c.raise)
+        Modifier.height(80.dp).width(if (img != null) 80.dp else 200.dp).clip(shape)
+            .background(if (img == null && a.busy) Color(0x66000000).compositeOver(c.raise) else c.raise)
             .border(1.dp, if (a.failed && img == null) c.coral else c.rule, shape),
     ) {
         if (img != null) {
@@ -240,7 +244,8 @@ private fun Tile(a: Attachment, onRemove: () -> Unit) {
             val tone = if (a.failed) c.coral else c.amber
             Row(Modifier.fillMaxHeight().padding(start = 10.dp, end = 26.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(painterResource(R.drawable.ic_file_up), null, Modifier.size(22.dp), tint = tone)
+                if (a.busy) UploadPie(pct, Color.White, Modifier.size(22.dp))
+                else Icon(painterResource(R.drawable.ic_file_up), null, Modifier.size(22.dp), tint = tone)
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(a.name, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, color = c.ink,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -249,10 +254,11 @@ private fun Tile(a: Attachment, onRemove: () -> Unit) {
                 }
             }
         }
-        // the bar says how far it went; gone once done
-        val shown by animateFloatAsState(if (a.busy) 1f else 0f, tween(300), label = "bar")
-        val pct by animateFloatAsState(if (a.key != null) 1f else a.pct / 100f, tween(150), label = "pct")
-        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(pct).height(2.dp).graphicsLayer { alpha = shown }.background(c.amber))
+        // darker while it uploads, with a pie that fills up; gone once done
+        if (img != null) {
+            Box(Modifier.matchParentSize().graphicsLayer { alpha = veil }.background(Color(0x99000000)),
+                contentAlignment = Alignment.Center) { UploadPie(pct, Color.White, Modifier.size(30.dp)) }
+        }
         Box(
             Modifier.align(Alignment.TopEnd).padding(2.dp).size(18.dp).clip(CircleShape)
                 .background(if (img != null) Color(0xAA000000) else Color.Transparent)
@@ -261,5 +267,18 @@ private fun Tile(a: Attachment, onRemove: () -> Unit) {
         ) {
             Icon(painterResource(R.drawable.ic_close), null, Modifier.size(13.dp), tint = if (img != null) Color.White else c.faint)
         }
+    }
+}
+
+/** Ring with a sector filling clockwise from 12 o'clock (upload progress). */
+@Composable
+private fun UploadPie(pct: Float, color: Color, modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val w = 2.dp.toPx()
+        drawCircle(color, radius = size.minDimension / 2 - w / 2, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+        val gap = w * 2
+        drawArc(color, -90f, 360f * pct.coerceIn(0f, 1f), useCenter = true,
+            topLeft = androidx.compose.ui.geometry.Offset(gap, gap),
+            size = androidx.compose.ui.geometry.Size(size.width - gap * 2, size.height - gap * 2))
     }
 }

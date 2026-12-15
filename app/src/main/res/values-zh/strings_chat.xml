@@ -79,7 +79,6 @@
     <string name="pm_files">文件</string>
     <string name="upload_fail">失败</string>
     <string name="upload_big">%1$s 超过 100 MB</string>
-    <string name="upload_wait">文件仍在上传</string>
     <string name="copy_msg">复制消息</string>
     <string name="sel_text">选择文本</string>
     <string name="title_set">对话标题</string>

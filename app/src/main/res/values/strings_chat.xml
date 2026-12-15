@@ -79,7 +79,6 @@
     <string name="pm_files">Files</string>
     <string name="upload_fail">failed</string>
     <string name="upload_big">%1$s is over 100 MB</string>
-    <string name="upload_wait">Files still uploading</string>
     <string name="copy_msg">Copy message</string>
     <string name="sel_text">Select text</string>
     <string name="title_set">Conversation title</string>
