@@ -418,7 +418,8 @@ fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, mod
                 }
                 PlusMenu(menu, { menu = false; menuShut[0] = android.os.SystemClock.uptimeMillis() }, pick)
             }
-            val uploading = btn == Btn.GO && model.attachments.any { it.busy }
+            // uploads running: grey, arrow, no tap (web: .send.upwait; stop still works)
+            val uploading = (btn == Btn.GO || btn == Btn.CONFIRM) && model.attachments.any { it.busy }
             SendKey(btn, uploading, Modifier.padding(end = 9.dp)) {
                 when (btn) {
                     Btn.GO, Btn.CONFIRM -> model.submit()
@@ -453,10 +454,10 @@ private fun SendKey(btn: Btn, locked: Boolean, modifier: Modifier, onClick: () -
     val c = Pi.colors
     val shown = btn != Btn.HIDDEN
     val scale by animateFloatAsState(if (shown) 1f else 0.6f, tween(200, easing = PiEase), label = "scale")
-    val alpha by animateFloatAsState(if (!shown) 0f else if (locked) 0.4f else 1f, tween(180), label = "alpha")
+    val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(180), label = "alpha")
     val muted = btn == Btn.HALT || btn == Btn.WAIT_HALT
-    val bg by animateColorAsState(if (muted) c.raise else c.amber, tween(180), label = "bg")
-    val ink = if (muted) c.ink else c.onAmber
+    val bg by animateColorAsState(if (muted) c.raise else if (locked) c.rule else c.amber, tween(180), label = "bg")
+    val ink = if (muted) c.ink else if (locked) c.faint else c.onAmber
     val label = stringResource(if (muted) R.string.composer_stop else R.string.composer_send)
     Box(
         modifier.size(36.dp).graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }
@@ -465,7 +466,7 @@ private fun SendKey(btn: Btn, locked: Boolean, modifier: Modifier, onClick: () -
             .then(if (shown && !locked) Modifier.pressable(label, onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        AnimatedContent(btn, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(180)) }, label = "key") { b ->
+        AnimatedContent(if (locked) Btn.GO else btn, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(180)) }, label = "key") { b ->
             when (b) {
                 Btn.GO, Btn.HIDDEN -> Icon(painterResource(R.drawable.ic_up), label, Modifier.size(18.dp), tint = ink)
                 Btn.CONFIRM -> Icon(painterResource(R.drawable.ic_check), label, Modifier.size(18.dp), tint = ink)
