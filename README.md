@@ -15,10 +15,10 @@ Kotlin and Jetpack Compose, no WebView: it speaks the bridge's own WebSocket
 and REST protocol and aims for full parity with the web client.
 
 > [!NOTE]
-> **In active development.** The bridge is the source of truth: this app
-> follows its features and needs a recent bridge (0.139 or later) for all of
-> them to work. Older bridges answer the newer calls with an error, which the
-> app shows as such.
+> The app is **in active development**. The bridge is the source of truth,
+> so the app follows its features and needs a recent bridge (0.139 or later)
+> for all of them to work. Older bridges answer the newer calls with an
+> error, which the app shows as such.
 
 > [!CAUTION]
 > The app is only as safe as the bridge it connects to. Whoever holds the
@@ -33,15 +33,15 @@ long-running agent:
 
 - **The page freezes in the background.** Android suspends hidden tabs and
   the socket dies. The app keeps the link only while a turn runs, in a
-  foreground service, and lets it go as soon as the turn ends: no permanent
-  connection, no persistent icon.
+  foreground service, and lets it go as soon as the turn ends. There is no
+  permanent connection and no persistent icon.
 - **Questions reach you outside the app.** A permission dialog or a
   yes/no question from the agent arrives as a notification with its answers
   as actions, so a blocked turn can be released from the lock screen.
 - **No flicker on return.** A reconnect merges the bridge's snapshot into
   what is already drawn instead of repainting the chat.
-- **System integration.** Media controls for read-aloud replies, the camera
-  for attachments, the system back gesture, per-app language.
+- **It uses the system.** Read-aloud replies get media controls, attachments
+  use the camera, and the app follows the back gesture and per-app language.
 
 ## Install
 
@@ -49,7 +49,7 @@ Download the APK from the [latest release](https://github.com/jotapemj/pi-remote
 and open it on the phone. Android asks once to allow installs from that
 source.
 
-Requirements:
+The app needs:
 
 - Android 8.0 (API 26) or later.
 - A running [pi remote](https://github.com/jotapemj/pi-remote) bridge on the
@@ -75,31 +75,32 @@ which already encrypts the traffic, and it does not serve HTTPS on its own.
 
 ## Features
 
-Everything the web client does, rebuilt with native components. In short:
+The app does everything the web client does, rebuilt with native
+components.
 
-- **Chat.** Streaming replies, Markdown with code blocks, tables (shown as
-  one card per row when they do not fit the screen), images and files sent
+- The chat streams replies and renders Markdown with code blocks, tables
+  (one card per row when they do not fit the screen), images and files sent
   by the agent, tool runs folded into one line each, reasoning, token counts
   and suggested replies.
-- **Permission cards.** `select`, `confirm`, `input` and `editor` dialogs,
-  the plain-words explanation of the pending command, and multi-question
-  `ask_user` cards.
-- **Composer.** Commands (`/`), macros, image and file attachments, the
-  camera, paste, and a queue while the agent works.
-- **Projects and sessions.** The side rail with recents, chats and projects;
-  search, trash, the folder picker (with *create folder*), worktrees, the
-  session tree and forks.
-- **Chats.** Project-less conversations and incognito chats, with the same
-  rules as the web client.
-- **Background tasks, changes and files.** The task sheet, the git changes
-  list with diffs, and the project file browser with text, image and PDF
-  viewers.
-- **Settings.** Model, reasoning, context, providers, instructions, the
-  pi.dev package store, Functions, appearance (four theme families, light or
-  dark, four fonts and the text size) and six languages: English, Spanish,
-  German, French, Portuguese and Chinese.
-- **Voice.** Replies read aloud by the bridge's voice engine, with the
-  phone's media controls on the lock screen and in the notification.
+- Permission cards cover the `select`, `confirm`, `input` and `editor`
+  dialogs, the plain-words explanation of the pending command, and
+  multi-question `ask_user` cards.
+- The composer takes commands (`/`), macros, image and file attachments,
+  the camera and paste, and queues messages while the agent works. Uploads
+  show their progress on the tile, and sending waits until they finish.
+- The side rail lists recents, chats and projects, with search, trash, the
+  folder picker (with *create folder*), worktrees, the session tree and
+  forks.
+- Project-less chats and incognito chats follow the same rules as the web
+  client.
+- The task sheet, the git changes list with diffs and the project file
+  browser (text, image and PDF viewers) cover background work and files.
+- Settings hold the model, reasoning, context, providers, instructions, the
+  pi.dev package store, Functions and appearance (four theme families, light
+  or dark, four fonts and the text size). The app speaks six languages
+  (English, Spanish, German, French, Portuguese and Chinese).
+- The bridge's voice engine reads replies aloud, with the phone's media
+  controls on the lock screen and in the notification.
 
 The bridge's README describes each feature in detail; the behaviour here is
 the same unless noted.
@@ -115,8 +116,8 @@ works):
 ./gradlew test                   # unit tests of every module
 ```
 
-Toolchain: AGP 9, Gradle 9, Kotlin 2.2, Compose BOM 2026.02, compile and
-target SDK 36, min SDK 26.
+The project builds with AGP 9, Gradle 9, Kotlin 2.2 and Compose BOM 2026.02,
+against compile and target SDK 36 with min SDK 26.
 
 ### Layout
 
@@ -135,7 +136,8 @@ mock server.
 
 MIT. See [LICENSE](LICENSE).
 
-Third-party components: Jetpack (AndroidX, Compose, CameraX, Media3) and
-Kotlin libraries (Apache-2.0), OkHttp (Apache-2.0), Coil (Apache-2.0), ZXing
-(Apache-2.0), Material Icons (Apache-2.0), IBM Plex Mono, Plus Jakarta Sans,
-Inter and Source Serif 4 (OFL-1.1, licences in `app/src/main/assets/licenses`).
+The app bundles these third-party components. Jetpack (AndroidX, Compose,
+CameraX, Media3) and the Kotlin libraries, OkHttp, Coil, ZXing and Material
+Icons are under Apache-2.0. IBM Plex Mono, Plus Jakarta Sans, Inter and
+Source Serif 4 are under OFL-1.1, with their licences in
+`app/src/main/assets/licenses`.
