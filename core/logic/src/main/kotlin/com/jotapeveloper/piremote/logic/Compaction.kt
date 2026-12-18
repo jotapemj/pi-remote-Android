@@ -53,4 +53,4 @@ class Compaction(val window: Int, val maxTokens: Int, private val saved: CompDra
 }
 
 /** 12k, 900 (web: kilo). */
-fun kilo(v: Int): String = if (v >= 1000) "${(v / 1000.0).roundToInt()}k" else "$v"
+fun kilo(v: Int): String = kilo(v.toLong())

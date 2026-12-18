@@ -151,6 +151,10 @@ class LogicTest {
         assertEquals("2k", kTokens(2000))
         assertEquals("12k", kTokens(12345))
         assertEquals("128k", kilo(128_000))
+        // a 2^20 window read "1049k": millions go to M, floored to 0.1
+        assertEquals("1M", kilo(1_048_576L))
+        assertEquals("1.5M", kilo(1_500_000L))
+        assertEquals("999k", kilo(999_000L))
     }
 
     @Test

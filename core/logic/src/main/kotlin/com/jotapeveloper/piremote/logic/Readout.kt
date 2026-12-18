@@ -34,7 +34,12 @@ class RateMeter(private val windowMs: Long = 3_000, private val quietMs: Long = 
 }
 
 /** Web: kilo. Rounded thousands, as the context meter shows them. */
-fun kilo(v: Long): String = if (v >= 1000) "${(v / 1000.0).roundToInt()}k" else v.toString()
+/** 950 → "950", 17_400 → "17k", 1_048_576 → "1M" (a 2^20 window is not "1049k"), 1_500_000 → "1.5M". */
+fun kilo(v: Long): String = when {
+    v >= 1_000_000 -> ((v / 100_000) / 10.0).toString().removeSuffix(".0") + "M"   // floored to 0.1M
+    v >= 1000 -> "${(v / 1000.0).roundToInt()}k"
+    else -> v.toString()
+}
 
 /** Context meter: fill 0..100 or null, its tone and label (web: paintCtx). */
 data class CtxMeter(val percent: Double?, val label: String) {
