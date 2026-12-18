@@ -44,6 +44,8 @@
     <string name="set_apply_restart">Änderungen gelten nach dem Neustart von pi remote</string>
     <string name="set_send_file">Dateien senden</string>
     <string name="set_send_file_warn">Diese Funktion gibt dem Agenten Anweisungen und ein Werkzeug, um Dateien im Gespräch zu senden und anzuzeigen.</string>
+    <string name="set_visuals">Grafiken</string>
+    <string name="set_visuals_warn">Der Agent erhält eine Zeile Anweisungen, um Schemata und Diagramme als SVG zu zeichnen, die der Chat als Grafik zeigt. Es kommt kein Werkzeug hinzu. Wird nach dem Neustart von pi remote wirksam.</string>
     <string name="set_bg_wake">Aufeinanderfolgende Hintergrundaufgaben</string>
     <string name="set_bg_wake_none">Kein Limit</string>
     <string name="set_bg_mode_off">Aus</string>

@@ -1,5 +1,8 @@
 package com.jotapeveloper.piremote.ui.chat
 
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -29,6 +32,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +55,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -87,6 +92,7 @@ import com.jotapeveloper.piremote.logic.thinkSecs
 import com.jotapeveloper.piremote.logic.thoughtDuration
 import com.jotapeveloper.piremote.logic.visibleText
 import com.jotapeveloper.piremote.markdown.Markdown
+import com.jotapeveloper.piremote.markdown.Block
 import com.jotapeveloper.piremote.protocol.Item
 import com.jotapeveloper.piremote.protocol.arr
 import com.jotapeveloper.piremote.protocol.bool
@@ -182,40 +188,76 @@ fun UserBubble(item: Item) {
 fun AssistantText(item: Item, actions: Boolean) {
     val text = visibleText(item.text, item.streaming)
     val motion = rememberMotion()
+    val visuals = LocalVisuals.current
+    // smooth mode counts what is shown, not the source: an svg still arriving is
+    // three bars, and its hidden source pushed the reveal back over the text before it
+    val smooth = if (motion == Motion.SMOOTH) remember(text, visuals) { Markdown.parse(text, true, visuals) } else null
+    // history (not born streaming) starts revealed
+    val tail = smooth?.let { smoothTail(item.id, it, item.streaming, from = 0f) }
     Column {
         when {
-            // left to right: the whole text laid out, its unrevealed tail faded (web: scheduleReveal)
-            motion == Motion.SMOOTH && item.streaming -> {
-                val blocks = remember(text) { Markdown.parse(text, true) }
-                var front by remember(item.id) { mutableFloatStateOf(0f) }
-                val len = text.length.toFloat()
-                LaunchedEffect(item.id, len) {
-                    var last = 0L
-                    while (front < len) withFrameNanos { now ->
-                        // the web's per-frame chase (60 fps), kept the same at any refresh rate
-                        val k = if (last == 0L) 1f else ((now - last) / 16_666_667f).coerceIn(0.25f, 4f)
-                        last = now
-                        val step = maxOf(0.8f * k, (len - front) * (1f - Math.pow(0.78, k.toDouble()).toFloat()))
-                        front = minOf(len, front + step)
-                    }
-                }
-                MarkdownBlocks(blocks, tail = (len - front).coerceAtLeast(0f))
+            // left to right at an even pace: the whole text laid out, its unrevealed tail faded.
+            // Keeps going after the turn ends until it catches up, so the rest never pops in.
+            smooth != null && tail != null -> {
+                // the height glides to each new line instead of stepping: the list is
+                // anchored at the bottom, so every step jolted everything above
+                MarkdownBlocks(smooth, Modifier.animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)), tail = tail)
             }
             // paragraph by paragraph: the one being written stays hidden (web: renderBlock)
             motion == Motion.BLOCK -> {
                 val bornStreaming = remember(item.id) { item.streaming }
                 val shown = if (item.streaming) item.text.lastIndexOf("\n\n").let { i -> if (i < 0) "" else visibleText(item.text.substring(0, i), true) } else text
-                val blocks = remember(shown, item.streaming) { Markdown.parse(shown, item.streaming) }
+                val blocks = remember(shown, item.streaming, visuals) { Markdown.parse(shown, item.streaming, visuals) }
                 if (item.streaming) MarkdownBlocks(blocks, enterFrom = if (bornStreaming) 0 else Int.MAX_VALUE)
                 else SelectionContainer { MarkdownBlocks(blocks, enterFrom = if (bornStreaming) 0 else Int.MAX_VALUE) }
             }
             else -> {
-                val blocks = remember(text, item.streaming) { Markdown.parse(text, item.streaming) }
+                val blocks = remember(text, item.streaming, visuals) { Markdown.parse(text, item.streaming, visuals) }
                 if (item.streaming) MarkdownBlocks(blocks) else SelectionContainer { MarkdownBlocks(blocks) }
             }
         }
         if (actions) ReplyActions(item, text)
     }
+}
+
+/**
+ * Smooth reveal of [blocks]: characters still hidden at the end (the fading
+ * edge included), or null once all of it is shown and the turn is over.
+ * The pace follows the measured arrival rate: the text flows at that rate,
+ * ~0.25 s behind. The edge stays a few words long (JP): a wider one left
+ * whole paragraphs grey after they had appeared. [from]: where the front
+ * starts for a live item (0, or what is already there to skip replaying it).
+ */
+@Composable
+fun smoothTail(id: Long, blocks: List<Block>, streaming: Boolean, from: Float): Float? {
+    val cs = Pi.colors
+    val len = remember(blocks) { blocks.sumOf { blockLen(it, cs) }.toFloat() }
+    var front by remember(id) { mutableFloatStateOf(if (streaming) from else Float.MAX_VALUE) }
+    val pace = remember(id) { floatArrayOf(0f, 0f, from) }   // speed, rate, last len
+    // the front runs one edge past the end, so the last letters finish fading too
+    val end = len + REVEAL_FADE
+    val lenNow by rememberUpdatedState(len)
+    val streamingNow by rememberUpdatedState(streaming)
+    // bars at the end (svg or table arriving): nothing more to show for now,
+    // so the text before them finishes its fade instead of waiting half lit
+    val waiting by rememberUpdatedState(blocks.lastOrNull() == Block.TableSkeleton)
+    LaunchedEffect(id, front < end) {
+        var last = 0L
+        while (front < lenNow + REVEAL_FADE) withFrameNanos { now ->
+            val dt = if (last == 0L) 1 / 60f else ((now - last) / 1e9f).coerceIn(1 / 240f, 1 / 15f)
+            last = now
+            // arrival rate, chars/s, smoothed over ~0.6 s
+            val got = (lenNow - pace[2]).coerceAtLeast(0f); pace[2] = lenNow
+            if (streamingNow) pace[1] += (got / dt - pace[1]) * (1f - kotlin.math.exp(-dt / 0.6f))
+            val rate = pace[1].coerceAtLeast(40f)
+            // the rate, plus whatever brings the backlog back to ~0.25 s
+            val gap = lenNow - front
+            val target = if (streamingNow) rate + (gap - rate * 0.25f) / 0.35f else maxOf(rate, gap / 0.3f)
+            pace[0] += (target.coerceAtLeast(30f) - pace[0]) * (1f - kotlin.math.exp(-dt / 0.15f))
+            front = minOf(if (streamingNow && !waiting) lenNow else lenNow + REVEAL_FADE, front + pace[0].coerceAtLeast(30f) * dt)
+        }
+    }
+    return if (streaming || front < end) len - front else null
 }
 
 /** The chosen animation; none when the system turned animations off (web: REDUCED). */
@@ -311,19 +353,33 @@ fun ThinkingRow(item: Item, inRun: Boolean) {
             val style = if (inRun) Prose13 else MonoData.copy(fontSize = 12.sp, letterSpacing = 0.24.sp)
             Text(
                 label, Modifier.weight(1f, fill = !inRun),
-                style = if (item.streaming) style.copy(brush = shineBrush(c.dim, c.ink)) else style,
+                style = if (item.streaming) style.copy(brush = shineBrush(c.dim, c.ink, reverse = true)) else style,
                 color = c.dim, fontWeight = if (inRun) null else FontWeight.Medium,
             )
             Chevron(open, c.dim)
         }
         AnimatedVisibility(open, enter = expandVertically(tween(280, easing = PiEase)) + fadeIn(),
             exit = shrinkVertically(tween(280, easing = PiEase)) + fadeOut()) {
-            val blocks = remember(item.text, item.streaming) { Markdown.parse(item.text, item.streaming) }
-            MarkdownBlocks(
-                blocks, Modifier.padding(start = if (inRun) 0.dp else 2.dp, bottom = 8.dp),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 20.sp, fontStyle = FontStyle.Italic),
-                color = c.dim,
-            )
+            val smooth = rememberMotion() == Motion.SMOOTH
+            val blocks = remember(item.text, item.streaming, smooth) { Markdown.parse(item.text, item.streaming || smooth) }
+            // smooth mode only; opened mid-thought, what is already there shows at once
+            val tail = if (smooth) smoothTail(item.id, blocks, item.streaming, from = remember(item.id) {
+                blocks.sumOf { blockLen(it, c) }.toFloat() }) else null
+            Column(Modifier.padding(start = if (inRun) 0.dp else 2.dp, bottom = 8.dp)) {
+                MarkdownBlocks(
+                    blocks, if (tail != null) Modifier.animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)) else Modifier,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 20.sp, fontStyle = FontStyle.Italic),
+                    color = c.dim, tail = tail ?: Float.NEGATIVE_INFINITY,
+                )
+                // a long thought: close it from where it ends, without scrolling back up
+                Box(
+                    Modifier.padding(top = 6.dp).size(30.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, c.rule, RoundedCornerShape(8.dp))
+                        .pressable(stringResource(R.string.think_close)) { open = false },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp).rotate(-90f), tint = c.dim)
+                }
+            }
         }
     }
 }
@@ -614,7 +670,7 @@ private fun StepNow(it: Item) {
         val style = Prose13.copy(fontSize = 13.sp, lineHeight = 17.sp)
         if (it.kind == "thinking") {
             Icon(painterResource(if (it.streaming) R.drawable.ic_think_o else R.drawable.ic_think), null, Modifier.size(13.dp), tint = c.faint)
-            Text(thoughtLabel(it), style = if (it.streaming) style.copy(brush = shineBrush(c.faint, c.ink)) else style, color = c.faint, maxLines = 1)
+            Text(thoughtLabel(it), style = if (it.streaming) style.copy(brush = shineBrush(c.faint, c.ink, reverse = true)) else style, color = c.faint, maxLines = 1)
         } else {
             val t = Tool(it)
             StatusDot(t.status)
@@ -704,12 +760,21 @@ fun NoteRow(item: Item) {
     }
 }
 
+/** How long suggestions take to fold away when a message is sent. */
+const val RETIRE_MS = 300
+
 /** Follow-up rows from the bridge: a tap sends that message (web: .sug). */
 @Composable
-fun SuggestRows(item: Item) {
+fun SuggestRows(item: Item, retiring: Boolean = false) {
     val c = Pi.colors
     val submit = com.jotapeveloper.piremote.ui.composer.LocalSubmit.current
     val rows = item.data.arr("items")?.mapNotNull { (it as? JsonPrimitive)?.content }.orEmpty()
+    // they grow in instead of popping: the list is anchored at the bottom, so the
+    // chat above glides up as they open
+    val seen = remember(item.id) { androidx.compose.animation.core.MutableTransitionState(false) }
+    seen.targetState = !retiring
+    AnimatedVisibility(seen, enter = expandVertically(tween(420, easing = PiEase), expandFrom = Alignment.Top) + fadeIn(tween(420)),
+        exit = shrinkVertically(tween(RETIRE_MS, easing = PiEase), shrinkTowards = Alignment.Top) + fadeOut(tween(RETIRE_MS))) {
     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
         for (r in rows) {
             Row(Modifier.fillMaxWidth().pressable(r) { submit(r) }.padding(vertical = 7.dp),
@@ -718,7 +783,7 @@ fun SuggestRows(item: Item) {
                 Text(r, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 13.sp, lineHeight = 19.5.sp), color = c.dim)
             }
         }
-    }
+    }    }
 }
 
 // --- time separator

@@ -18,12 +18,15 @@ sealed interface Block {
     data class Paragraph(val spans: List<Span>) : Block
     /** Every `#` level renders the same (web: h4). */
     data class Heading(val spans: List<Span>) : Block
-    data class ListBlock(val ordered: Boolean, val items: List<List<Span>>) : Block
+    /** [start]: the first item's number, so a loose list split by blank lines keeps counting. */
+    data class ListBlock(val ordered: Boolean, val items: List<List<Span>>, val start: Int = 1) : Block
     /** [open]: still streaming, the closing fence hasn't arrived. */
     data class Code(val lang: String, val text: String, val open: Boolean = false) : Block
     data class Table(val head: List<List<Span>>, val align: List<Align>, val rows: List<List<List<Span>>>) : Block
     /** A table still arriving: drawn as skeleton bars, never raw pipes. */
     data object TableSkeleton : Block
+    /** A drawn ```svg fence (visuals on): [source] as typed, for copy; [drawing] cleaned. */
+    data class Svg(val source: String, val drawing: SvgDrawing) : Block
 }
 
 /**
@@ -37,18 +40,36 @@ object Markdown {
     private val FENCE = Regex("```[\\s\\S]*?```|`[^`\\n]+`")
     private val FENCE_HEAD = Regex("^```([\\w+-]*)\\n?")
     private val LIST = Regex("^\\s*([-*+]|\\d+[.)])\\s+")
+    private val LEAD_NUM = Regex("^\\s*(\\d+)")
     private val HEADING = Regex("^#{1,6}\\s*(.+)$")
     /** GFM separator row: |---|:--:|--:| */
     private val TSEP = Regex("^\\s*\\|?\\s*:?-+:?\\s*(\\|\\s*:?-+:?\\s*)*\\|?\\s*$")
     private val HELD = Regex("$HOLD(\\d+)$HOLD")
 
-    /** [streaming]: the text is still arriving (open table -> skeleton, open fence -> code). */
-    fun parse(src: String, streaming: Boolean = false): List<Block> {
+    /**
+     * [streaming]: the text is still arriving (open table -> skeleton, open fence -> code).
+     * [visuals]: svg fences are drawings; one still open is a skeleton, never raw `<svg`.
+     */
+    fun parse(src: String, streaming: Boolean = false, visuals: Boolean = false): List<Block> {
         if (streaming) {
             val k = openTable(src)
-            if (k >= 0) return parseFull(src.substring(0, k), true) + Block.TableSkeleton
+            if (k >= 0) return draw(parseFull(src.substring(0, k), true), visuals) + Block.TableSkeleton
         }
-        return parseFull(src, streaming)
+        return draw(parseFull(src, streaming), visuals)
+    }
+
+    /** Svg fences to drawings; one that doesn't parse stays code. Ids get v1-, v2-... */
+    private fun draw(blocks: List<Block>, visuals: Boolean): List<Block> {
+        if (!visuals) return blocks
+        var n = 0
+        return blocks.map { b ->
+            when {
+                b !is Block.Code -> b
+                b.open -> if (Svg.mayBeSvgFence(b.lang, b.text)) Block.TableSkeleton else b
+                Svg.isSvgFence(b.lang, b.text) -> Svg.clean(b.text, "v${++n}-")?.let { Block.Svg(b.text, it) } ?: b
+                else -> b
+            }
+        }
     }
 
     /**
@@ -124,6 +145,7 @@ object Markdown {
         val para = mutableListOf<String>()
         val list = mutableListOf<String>()
         var ordered = false
+        var start = 1
 
         fun flushP() {
             if (para.isEmpty()) return
@@ -156,7 +178,7 @@ object Markdown {
 
         fun flushL() {
             if (list.isEmpty()) return
-            out += Block.ListBlock(ordered, list.map { inline(it, store) })
+            out += Block.ListBlock(ordered, list.map { inline(it, store) }, start)
             list.clear()
         }
 
@@ -186,6 +208,7 @@ object Markdown {
                     if (list.isNotEmpty() && num != ordered) flushL()
                     ordered = num
                     flushP()
+                    if (list.isEmpty()) start = if (num) LEAD_NUM.find(l)?.groupValues?.get(1)?.toIntOrNull() ?: 1 else 1
                     list += l.replace(LIST, "")
                 }
                 else -> { flushL(); para += l }

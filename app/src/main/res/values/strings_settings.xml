@@ -44,6 +44,8 @@
     <string name="set_apply_restart">Changes apply after restarting pi remote</string>
     <string name="set_send_file">Send files</string>
     <string name="set_send_file_warn">This feature gives the agent instructions and a tool to send and show files in the conversation.</string>
+    <string name="set_visuals">Visuals</string>
+    <string name="set_visuals_warn">The agent gets one line of instructions to draw layouts and diagrams as SVG, shown as drawings in the chat. It adds no tool. Applies after restarting pi remote.</string>
     <string name="set_bg_wake">Successive background tasks</string>
     <string name="set_bg_wake_none">No limit</string>
     <string name="set_bg_mode_off">Off</string>

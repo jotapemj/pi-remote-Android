@@ -326,7 +326,7 @@ private fun FieldPick(label: String, value: String?, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).heightIn(min = 56.dp).tapCard(shape, c.panel, label, onClick = onClick)
         .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, fontSize = 14.sp, color = c.ink)
-        value?.let { Text("  | $it", Modifier.weight(1f), fontSize = 14.sp, color = c.faint, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        value?.let { Text("  $it", Modifier.weight(1f), fontSize = 14.sp, color = c.faint, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             ?: Box(Modifier.weight(1f))
         Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp), tint = c.faint)
     }

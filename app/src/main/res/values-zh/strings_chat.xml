@@ -84,4 +84,8 @@
     <string name="title_set">对话标题</string>
     <string name="title_save">保存</string>
     <string name="tts_reading">正在朗读</string>
+    <string name="think_close">隐藏推理</string>
+    <string name="svg_copy_title">复制 SVG</string>
+    <string name="svg_copy_code">SVG 代码</string>
+    <string name="svg_copy_image">渲染图像</string>
 </resources>

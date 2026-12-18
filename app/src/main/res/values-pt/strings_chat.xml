@@ -84,4 +84,8 @@
     <string name="title_set">Título da conversa</string>
     <string name="title_save">Salvar</string>
     <string name="tts_reading">Lendo em voz alta</string>
+    <string name="think_close">Ocultar raciocínio</string>
+    <string name="svg_copy_title">Copiar SVG</string>
+    <string name="svg_copy_code">Código SVG</string>
+    <string name="svg_copy_image">Imagem renderizada</string>
 </resources>

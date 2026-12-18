@@ -26,6 +26,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -60,7 +64,20 @@ fun ChatList(conv: Conversation, items: List<Item>, pend: PendRequest, onNothing
     val shown = remember(items, b.showThinking, b.suggest) {
         items.filter { (b.showThinking || it.kind != Kind.THINKING) && (b.suggest || it.kind != Kind.SUGGEST) }
     }
-    val rows = remember(shown, running) { buildRows(shown, running) }
+    val built = remember(shown, running) { buildRows(shown, running) }
+    // suggestions going away (a message was sent): they fold up first, and only
+    // then does the rest of the change (the user's bubble) come in
+    var rows by remember { mutableStateOf(built) }
+    var retiring by remember { mutableStateOf<String?>(null) }
+    val latest by rememberUpdatedState(built)
+    val retireScope = rememberCoroutineScope()
+    LaunchedEffect(built) {
+        if (retiring != null) return@LaunchedEffect          // the fold in progress takes the latest
+        val gone = rows.firstOrNull { o -> o is Row.Single && o.item.kind == Kind.SUGGEST && built.none { it.key == o.key } }
+        if (gone == null) { rows = built; return@LaunchedEffect }
+        retiring = gone.key
+        retireScope.launch { delay(RETIRE_MS.toLong()); retiring = null; rows = latest }
+    }
     val reversed = remember(rows) { rows.asReversed() }
     // copy and tokens go once, under the last finished reply, when the turn is over
     val actionsOn = remember(items, running) {
@@ -95,7 +112,7 @@ fun ChatList(conv: Conversation, items: List<Item>, pend: PendRequest, onNothing
                 Box(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(bottom = row.gap()).animateItem(
                     fadeInSpec = androidx.compose.animation.core.tween(220), placementSpec = null, fadeOutSpec = null,
                 )) {
-                    RowView(row, actionsOn)
+                    RowView(row, actionsOn, retiring == row.key)
                 }
             }
         }
@@ -135,7 +152,7 @@ private fun Row.gap() = when (this) {
 }
 
 @Composable
-private fun RowView(row: Row, actionsOn: Long?) {
+private fun RowView(row: Row, actionsOn: Long?, retiring: Boolean = false) {
     when (row) {
         is Row.TimeSep -> TimeSepRow(row.t)
         is Row.Run -> RunRow(row.steps, row.live)
@@ -147,7 +164,7 @@ private fun RowView(row: Row, actionsOn: Long?) {
                 Kind.THINKING -> ThinkingRow(it, inRun = false)
                 Kind.TOOL -> if (Tool(it).name in Tool.BG_ROWS) BackgroundRow(it) else ToolCard(it)
                 Kind.NOTE -> NoteRow(it)
-                Kind.SUGGEST -> SuggestRows(it)
+                Kind.SUGGEST -> SuggestRows(it, retiring)
                 Kind.ASK -> AskCard(it)
                 else -> Unit
             }

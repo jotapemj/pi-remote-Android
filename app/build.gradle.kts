@@ -21,8 +21,8 @@ android {
         applicationId = "com.jotapeveloper.piremote"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "0.12.3"
+        versionCode = 11
+        versionName = "0.13.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -81,6 +81,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.coil.gif)
+    implementation(libs.androidsvg)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.media3.session)

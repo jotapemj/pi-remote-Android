@@ -2,4 +2,5 @@
 <!-- camera shots land here before upload; nothing else is shared -->
 <paths>
     <cache-path name="camera" path="camera/" />
+    <cache-path name="clip" path="clip/" />
 </paths>

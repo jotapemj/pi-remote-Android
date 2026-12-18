@@ -51,6 +51,19 @@ class MarkdownTest {
     }
 
     @Test
+    fun `a loose ordered list keeps counting across blank lines`() {
+        // each item is its own chunk: without the start number all of them read "1."
+        assertEquals(
+            listOf(
+                ListBlock(true, listOf(listOf(t("a"))), 1),
+                ListBlock(true, listOf(listOf(t("b"))), 2),
+                ListBlock(true, listOf(listOf(t("c")), listOf(t("d"))), 7),
+            ),
+            p("1. a\n\n2. b\n\n7. c\n8. d"),
+        )
+    }
+
+    @Test
     fun fencedCodeKeepsLanguageAndText() {
         assertEquals(listOf(Code("kotlin", "val x = 1\n  y")), p("```kotlin\nval x = 1\n  y\n```"))
     }

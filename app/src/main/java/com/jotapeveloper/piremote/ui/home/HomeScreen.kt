@@ -22,6 +22,7 @@ import kotlinx.serialization.json.put
 import com.jotapeveloper.piremote.ui.settings.SettingsSheet
 import com.jotapeveloper.piremote.ui.settings.SettingsAccess
 import com.jotapeveloper.piremote.ui.chat.LocalBehaviour
+import com.jotapeveloper.piremote.ui.chat.LocalVisuals
 import com.jotapeveloper.piremote.ui.chat.SentFile
 import com.jotapeveloper.piremote.ui.chat.LocalSentOpen
 import com.jotapeveloper.piremote.ui.files.SentSheet
@@ -476,7 +477,7 @@ private fun HomeBody(app: AppContainer) {
                     items.isEmpty() -> Greeting(conv.state.sessionFile ?: conv.cwd)
                     else -> {
                         val links = remember(creds) { creds?.let { MediaLinks(it.address.base, it.token) } }
-                        CompositionLocalProvider(LocalVoice provides voiceUi, LocalBehaviour provides behaviour, LocalMedia provides links, LocalSend provides app.link::send, LocalSubmit provides { composer.submit(it) },
+                        CompositionLocalProvider(LocalVoice provides voiceUi, LocalBehaviour provides behaviour, LocalVisuals provides conv.state.raw.bool("visuals"), LocalMedia provides links, LocalSend provides app.link::send, LocalSubmit provides { composer.submit(it) },
                             LocalBg provides BgAccess(bg) { bgTask = it }, LocalSentOpen provides { sent = it }) {
                             val nothing = stringResource(R.string.nothing_waiting)
                             // the reading font and size are the chat's, not the whole app's (web: --chat-font, --chat-size)

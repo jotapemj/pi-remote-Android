@@ -81,38 +81,62 @@ import kotlinx.coroutines.delay
 
 /**
  * Reply text as blocks; same spacing as the web's .said (1.5 line height, .6em between).
- * [tail]: characters at the end not yet revealed (smooth mode); the last
- * block's text fades into them. [enterFrom]: blocks from this index fade in
+ * [tail]: characters at the end not yet revealed (smooth mode); the text
+ * fades in over the [fade] characters before them, across blocks. [enterFrom]: blocks from this index fade in
  * when they first appear (block mode).
  */
 @Composable
 fun MarkdownBlocks(
     blocks: List<Block>, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.bodyMedium, color: Color = Pi.colors.ink,
-    tail: Float = 0f, enterFrom: Int = Int.MAX_VALUE,
+    tail: Float = Float.NEGATIVE_INFINITY, enterFrom: Int = Int.MAX_VALUE, fade: Float = REVEAL_FADE,
 ) {
     val cs = Pi.colors
+    // the unrevealed tail spreads back over the last blocks: one that is still
+    // behind the front keeps its own share instead of popping in whole
+    val sizes = remember(blocks) { blocks.map { blockLen(it, cs).toFloat() } }
+    // each block's own pending count; negative = the front is past its end by that
+    // much, and its last characters may still be inside the fading edge
+    val shares = FloatArray(blocks.size).also { sh ->
+        var after = 0f
+        for (i in blocks.indices.reversed()) { sh[i] = if (tail > -fade) minOf(tail - after, sizes[i]) else -Float.MAX_VALUE; after += sizes[i] }
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         blocks.forEachIndexed { i, b ->
             key(i) {
-                val fade = remember { if (i >= enterFrom) Animatable(0f) else null }
-                if (fade != null) LaunchedEffect(Unit) { fade.animateTo(1f, tween(typeMs(b, cs))) }
-                val t = if (i == blocks.lastIndex) tail else 0f
-                Box(if (fade != null) Modifier.graphicsLayer { alpha = fade.value } else Modifier) {
+                val enter = remember { if (i >= enterFrom) Animatable(0f) else null }
+                if (enter != null) LaunchedEffect(Unit) { enter.animateTo(1f, tween(typeMs(b, cs))) }
+                val t = shares[i]
+                // blocks without a typed tail (lists, code, tables) fade as the front crosses them
+                val whole = b !is Block.Paragraph && b !is Block.Heading && b !is Block.ListBlock
+                val reveal = if (whole && t > -fade) (1f - (t + fade) / (sizes[i] + fade)).coerceIn(0f, 1f) else 1f
+                Box(if (enter != null || reveal < 1f) Modifier.graphicsLayer { alpha = (enter?.value ?: 1f) * reveal } else Modifier) {
                     when (b) {
-                        is Block.Paragraph -> RichText(rich(b.spans, Pi.colors), style, color, tail = t)
+                        is Block.Paragraph -> RichText(rich(b.spans, Pi.colors), style, color, tail = t, fade = fade)
                         is Block.Heading -> RichText(
                             rich(b.spans, Pi.colors), style.copy(fontSize = style.fontSize * 1.07f, lineHeight = 1.4.em, fontWeight = FontWeight.SemiBold),
-                            color, Modifier.padding(top = 6.dp), tail = t,
+                            color, Modifier.padding(top = 6.dp), tail = t, fade = fade,
                         )
-                        is Block.ListBlock -> ListView(b, style, color)
+                        is Block.ListBlock -> ListView(b, style, color, t, fade)
                         is Block.Code -> CodeBox(b)
                         is Block.Table -> TableView(b, style)
                         Block.TableSkeleton -> TableSkeleton()
+                        is Block.Svg -> SvgBox(b, style)
                     }
                 }
             }
         }
     }
+}
+
+/** Characters a block shows, to share the smooth tail out. */
+internal fun blockLen(b: Block, c: PiColors): Int = when (b) {
+    is Block.Paragraph -> rich(b.spans, c).length
+    is Block.Heading -> rich(b.spans, c).length
+    is Block.ListBlock -> b.items.sumOf { rich(it, c).length + 1 }
+    is Block.Code -> b.text.length
+    is Block.Table -> (b.rows + listOf(b.head)).sumOf { r -> r.sumOf { rich(it, c).length + 1 } }
+    Block.TableSkeleton -> 1
+    is Block.Svg -> 1                     // drawn whole: it fades in over the edge
 }
 
 /** A new block enters as fast as typing at 1400 chars/s, 90-450 ms (web: TYPE_CPS). */
@@ -125,24 +149,36 @@ private fun typeMs(b: Block, c: PiColors): Int {
     return (n * 1000 / 1400).coerceIn(90, 450)
 }
 
-private const val REVEAL_FADE = 9f
+const val REVEAL_FADE = 24f       // the edge at slow rates; fast ones widen it (see AssistantText)
 
 /** Hides the text past the front and grades the [REVEAL_FADE] before it from 0 to 1 (web: fadeTail). */
-private fun AnnotatedString.fadeTail(pending: Float, color: Color): AnnotatedString {
-    if (pending <= 0.01f) return this
+private fun AnnotatedString.fadeTail(pending: Float, color: Color, fade: Float, code: Color): AnnotatedString {
+    if (pending <= -fade) return this
     val len = length
     val front = len - pending
-    val start = kotlin.math.floor(front - REVEAL_FADE).toInt().coerceAtLeast(0)
+    val start = kotlin.math.floor(front - fade).toInt().coerceAtLeast(0)
     if (start >= len) return this
     val src = this
+    // inline code keeps its own color while it fades, never the text's
+    val codes = getStringAnnotations(CODE, start, len)
     return buildAnnotatedString {
         append(src)
+        fun tint(a: Float, from: Int, to: Int) {
+            addStyle(SpanStyle(color = color.copy(alpha = color.alpha * a)), from, to)
+            for (c in codes) {
+                val x = maxOf(from, c.start); val y = minOf(to, c.end)
+                if (x < y) addStyle(SpanStyle(color = code.copy(alpha = code.alpha * a)), x, y)
+            }
+        }
+        // runs of equal alpha (32 steps): a wide edge stays a handful of spans
         var i = start
         while (i < len) {
-            val o = ((front - i) / REVEAL_FADE).coerceIn(0f, 1f)
-            if (o == 0f) { addStyle(SpanStyle(color = color.copy(alpha = 0f)), i, len); break }
-            addStyle(SpanStyle(color = color.copy(alpha = color.alpha * o)), i, i + 1)
-            i++
+            val q = (((front - i) / fade).coerceIn(0f, 1f) * 32f).toInt()
+            if (q == 0) { tint(0f, i, len); break }
+            var j = i + 1
+            while (j < len && (((front - j) / fade).coerceIn(0f, 1f) * 32f).toInt() == q) j++
+            if (q < 32) tint(q / 32f, i, j)
+            i = j
         }
     }
 }
@@ -155,13 +191,13 @@ private const val CODE = "code"
  * never shows ahead of its letters.
  */
 @Composable
-private fun RichText(text: AnnotatedString, style: TextStyle, color: Color, modifier: Modifier = Modifier, tail: Float = 0f) {
+private fun RichText(text: AnnotatedString, style: TextStyle, color: Color, modifier: Modifier = Modifier, tail: Float = Float.NEGATIVE_INFINITY, fade: Float = REVEAL_FADE) {
     val bg = Pi.colors.raise
     val codes = remember(text) { text.getStringAnnotations(CODE, 0, text.length) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val draw = if (codes.isEmpty()) modifier else modifier.drawBehind {
         val l = layout ?: return@drawBehind
-        val front = (text.length - kotlin.math.ceil(tail).toInt()).coerceAtLeast(0)
+        val front = (text.length - kotlin.math.ceil(tail.coerceIn(0f, text.length.toFloat())).toInt()).coerceAtLeast(0)
         val r = CornerRadius(4.dp.toPx())
         // the glyphs' own height around the baseline, not the airy line box
         val h = (if (style.fontSize.isSp) style.fontSize else 14.sp).toPx() * 0.93f * 1.3f
@@ -180,7 +216,7 @@ private fun RichText(text: AnnotatedString, style: TextStyle, color: Color, modi
             }
         }
     }
-    Text(text.fadeTail(tail, color), draw, style = style, color = color, onTextLayout = { layout = it })
+    Text(text.fadeTail(tail, color, fade, Pi.colors.lit), draw, style = style, color = color, onTextLayout = { layout = it })
 }
 
 /** Inline spans to styled text. Links open in the browser (http/https only, by the parser). */
@@ -205,22 +241,30 @@ fun rich(spans: List<Span>, c: PiColors): AnnotatedString = buildAnnotatedString
 }
 
 @Composable
-private fun ListView(b: Block.ListBlock, style: TextStyle, color: Color) {
+private fun ListView(b: Block.ListBlock, style: TextStyle, color: Color, tail: Float = Float.NEGATIVE_INFINITY, fade: Float = REVEAL_FADE) {
+    val cs = Pi.colors
+    val texts = remember(b) { b.items.map { rich(it, cs) } }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        b.items.forEachIndexed { i, spans ->
+        // the list's pending tail spreads over its items, like blocks in MarkdownBlocks
+        var after = 0f
+        val pend = FloatArray(texts.size)
+        for (i in texts.indices.reversed()) { pend[i] = if (tail > -fade) minOf(tail - after, texts[i].length + 1f) else Float.NEGATIVE_INFINITY; after += texts[i].length + 1 }
+        texts.forEachIndexed { i, text ->
             Row {
+                // the marker shows with the item's first letter
+                val mark = if (pend[i] >= text.length) 0f else 1f
                 Text(
-                    if (b.ordered) "${i + 1}." else "•", style = style, color = Pi.colors.dim,
-                    modifier = Modifier.width(if (b.ordered) 22.dp else 16.dp),
+                    if (b.ordered) "${b.start + i}." else "•", style = style, color = cs.dim.copy(alpha = cs.dim.alpha * mark),
+                    modifier = Modifier.width(if (!b.ordered) 16.dp else if (b.start + b.items.size > 10) 30.dp else 22.dp),
                 )
-                RichText(rich(spans, Pi.colors), style, color)
+                RichText(text, style, color, tail = pend[i], fade = fade)
             }
         }
     }
 }
 
 @Composable
-private fun CodeBox(b: Block.Code) {
+internal fun CodeBox(b: Block.Code) {
     val c = Pi.colors
     Box(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.box)

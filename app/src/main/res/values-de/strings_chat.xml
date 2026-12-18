@@ -84,4 +84,8 @@
     <string name="title_set">Titel der Unterhaltung</string>
     <string name="title_save">Speichern</string>
     <string name="tts_reading">Wird vorgelesen</string>
+    <string name="think_close">Überlegung ausblenden</string>
+    <string name="svg_copy_title">SVG kopieren</string>
+    <string name="svg_copy_code">SVG-Code</string>
+    <string name="svg_copy_image">Gerendertes Bild</string>
 </resources>

@@ -82,6 +82,13 @@ components.
   (one card per row when they do not fit the screen), images and files sent
   by the agent, tool runs folded into one line each, reasoning, token counts
   and suggested replies.
+- In smooth mode the text flows in at the pace the model writes it, a few
+  words fading in at the front, and the reasoning does the same. Tables and
+  drawings still arriving show as placeholder bars, never raw source.
+- With *Visuals* on in Functions (bridge 0.143 or later), the agent can draw
+  layouts and diagrams as SVG and the chat shows them as drawings. Each one
+  goes through the same allow list as the web client before it is painted,
+  and its copy button gives the source or a PNG of the drawing.
 - Permission cards cover the `select`, `confirm`, `input` and `editor`
   dialogs, the plain-words explanation of the pending command, and
   multi-question `ask_user` cards.
@@ -137,7 +144,7 @@ mock server.
 MIT. See [LICENSE](LICENSE).
 
 The app bundles these third-party components. Jetpack (AndroidX, Compose,
-CameraX, Media3) and the Kotlin libraries, OkHttp, Coil, ZXing and Material
-Icons are under Apache-2.0. IBM Plex Mono, Plus Jakarta Sans, Inter and
-Source Serif 4 are under OFL-1.1, with their licences in
+CameraX, Media3) and the Kotlin libraries, OkHttp, Coil, AndroidSVG, ZXing
+and Material Icons are under Apache-2.0. IBM Plex Mono, Plus Jakarta Sans,
+Inter and Source Serif 4 are under OFL-1.1, with their licences in
 `app/src/main/assets/licenses`.

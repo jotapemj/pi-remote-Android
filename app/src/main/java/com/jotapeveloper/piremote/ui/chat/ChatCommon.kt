@@ -43,15 +43,15 @@ fun Modifier.pressable(label: String? = null, onClick: () -> Unit): Modifier = c
     )
 }
 
-/** Light sweeping a label left to right while it is live (web: .shine, 2.8 s). */
+/** Light sweeping a label while it is live (web: .shine, 2.8 s); [reverse]: the other way (thinking, JP). */
 @Composable
-fun shineBrush(base: Color, light: Color): Brush {
+fun shineBrush(base: Color, light: Color, reverse: Boolean = false): Brush {
     val p by rememberInfiniteTransition(label = "shine").animateFloat(
         1f, 0f, infiniteRepeatable(tween(2800, easing = PiSoft), RepeatMode.Restart), label = "p",
     )
     // gradient 2.5x the text, moved across it like background-position 100% -> 0%
     val w = 600f
-    val x = -w * 1.5f * (1 - p)
+    val x = -w * 1.5f * (if (reverse) p else 1 - p)
     return Brush.horizontalGradient(
         0f to base, 0.42f to base, 0.5f to light, 0.58f to base, 1f to base,
         startX = x, endX = x + w * 2.5f,
@@ -94,3 +94,6 @@ class VoiceUi(val on: Boolean, val playing: Long?, val loading: Boolean, val tog
 val LocalVoice = androidx.compose.runtime.compositionLocalOf<VoiceUi?> { null }
 
 val LocalBehaviour = androidx.compose.runtime.staticCompositionLocalOf { com.jotapeveloper.piremote.data.Behaviour() }
+
+/** state.visuals: svg fences drawn in replies (web v0.143). */
+val LocalVisuals = androidx.compose.runtime.compositionLocalOf { false }

@@ -44,6 +44,8 @@
     <string name="set_apply_restart">更改将在重启 pi remote 后生效</string>
     <string name="set_send_file">发送文件</string>
     <string name="set_send_file_warn">此功能为代理提供指令和工具，以便在对话中发送和查看文件。</string>
+    <string name="set_visuals">可视化</string>
+    <string name="set_visuals_warn">代理会获得一行指令，用 SVG 绘制示意图和图表，并在对话中显示为图形。不会添加任何工具。重启 pi remote 后生效。</string>
     <string name="set_bg_wake">连续后台任务</string>
     <string name="set_bg_wake_none">不限</string>
     <string name="set_bg_mode_off">关闭</string>

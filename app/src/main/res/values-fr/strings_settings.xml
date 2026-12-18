@@ -44,6 +44,8 @@
     <string name="set_apply_restart">Les modifications s\'appliquent au redémarrage de pi remote</string>
     <string name="set_send_file">Envoyer des fichiers</string>
     <string name="set_send_file_warn">Cette fonction donne à l’agent des instructions et un outil pour envoyer et afficher des fichiers dans la conversation.</string>
+    <string name="set_visuals">Visuels</string>
+    <string name="set_visuals_warn">L’agent reçoit une ligne d’instructions pour dessiner schémas et diagrammes en SVG, affichés comme dessins dans la conversation. Aucun outil n’est ajouté. S’applique au redémarrage de pi remote.</string>
     <string name="set_bg_wake">Tâches successives en arrière-plan</string>
     <string name="set_bg_wake_none">Sans limite</string>
     <string name="set_bg_mode_off">Désactivé</string>

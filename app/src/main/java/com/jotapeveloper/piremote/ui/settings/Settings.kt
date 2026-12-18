@@ -313,7 +313,7 @@ private fun MenuSheet(state: androidx.compose.material3.SheetState, onDismiss: (
 @Composable
 internal fun PickRow(
     icon: Int?, label: String, value: String? = null, chevron: Boolean = false, hint: String? = null,
-    tint: Color? = null, check: Boolean = false, end: Int? = null, bar: Boolean = true, onClick: () -> Unit,
+    tint: Color? = null, check: Boolean = false, end: Int? = null, onClick: () -> Unit,
 ) {
     val c = Pi.colors
     val shape = RoundedCornerShape(12.dp)
@@ -325,7 +325,7 @@ internal fun PickRow(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MarqueeText(label, Modifier.weight(1f, fill = false), androidx.compose.material3.LocalTextStyle.current.copy(fontSize = 14.sp), tint ?: c.ink)
-                value?.let { Text(if (bar) "  | $it" else "  $it", fontSize = 14.sp, color = c.faint, maxLines = 1) }
+                value?.let { Text("  $it", fontSize = 14.sp, color = c.faint, maxLines = 1) }
             }
             hint?.let { MarqueeText(it, Modifier.padding(top = 3.dp), MonoData.copy(fontSize = 12.sp, lineHeight = 17.sp), c.faint) }
         }
@@ -406,7 +406,7 @@ private fun ColumnScope.AppearancePage(prefs: Prefs) {
     val c = Pi.colors
     val look by prefs.look.collectAsStateLocal()
     var theme by remember { mutableStateOf(false) }
-    PickRow(R.drawable.ic_palette, stringResource(R.string.set_theme), value = familyName(look.family), chevron = true, bar = false) { theme = true }
+    PickRow(R.drawable.ic_palette, stringResource(R.string.set_theme), value = familyName(look.family), chevron = true) { theme = true }
     if (theme) ThemeDialog(prefs) { theme = false }
     // reading font: the short name, five don't fit with the long ones
     Card(stringResource(R.string.set_font)) {
@@ -543,6 +543,10 @@ private fun FunctionsPage(a: SettingsAccess, go: (Page) -> Unit) {
     SwitchCard(stringResource(R.string.set_send_file), s.bool("sendFile")) { on ->
         a.confirmRestart(a.strings(R.string.set_send_file), a.strings(if (on) R.string.set_send_file_warn else R.string.set_apply_restart),
             a.strings(if (on) R.string.set_activate else R.string.set_confirm)) { a.send(msg("send_file_set", "on" to on)) }
+    }
+    SwitchCard(stringResource(R.string.set_visuals), s.bool("visuals")) { on ->
+        a.confirmRestart(a.strings(R.string.set_visuals), a.strings(if (on) R.string.set_visuals_warn else R.string.set_apply_restart),
+            a.strings(if (on) R.string.set_activate else R.string.set_confirm)) { a.send(msg("visuals_set", "on" to on)) }
     }
     PickRow(null, stringResource(R.string.bg_tasks), value = stringResource(bgModeLabel(bgMode(a.state))), chevron = true) { go(Page.BGMODE) }
     val wake = s.long("bgWakeMax")
