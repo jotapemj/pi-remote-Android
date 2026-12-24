@@ -441,7 +441,9 @@ private fun HomeBody(app: AppContainer) {
     LaunchedEffect(status) { if (status is LinkStatus.Down) restart.linkDown() }
     // the curtain covers the screen, not the sheets: they go
     LaunchedEffect(restart.lock) { if (restart.lock) settings = false }
+    val flight = remember { com.jotapeveloper.piremote.ui.chat.SendFlight() }
     Box(Modifier.fillMaxSize()) {
+    CompositionLocalProvider(com.jotapeveloper.piremote.ui.chat.LocalFlight provides flight) {
     ModalNavigationDrawer(
         drawerState = drawer,
         gesturesEnabled = conv.ready,
@@ -503,6 +505,9 @@ private fun HomeBody(app: AppContainer) {
         }
     }
     }
+    }
+    // the sent text flying to its bubble, above the chat and the composer
+    com.jotapeveloper.piremote.ui.chat.FlightLayer(flight)
     VeilLayer(LocalVeil.current)
     RestartLayer(restart, appLang())
     }

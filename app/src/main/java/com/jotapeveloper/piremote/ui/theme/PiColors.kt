@@ -36,6 +36,8 @@ data class PiColors(
     val boxInk: Color,
     val fieldInk: Color,   // typed text
     val youInk: Color,     // user bubble text
+    val you: Color = raise,     // user bubble fill
+    val youRule: Color = rule,  // user bubble border
 )
 
 private fun c(hex: Long) = Color(hex)
@@ -77,7 +79,9 @@ val KlaudeDark = PiColors(
     veil = c(0x99000000), mintWash = c(0x1A00F100), coralWash = c(0x1AC22F36),
     add = c(0xFF00F100), del = c(0xFFC22F36),
     head = c(0xFF0D0D0D), headInk = c(0xFFA2A298), box = c(0xFF111111), boxInk = c(0xFF878D93),
-    fieldInk = c(0xFFE6E6E4), youInk = c(0xFFE6E6E4),
+    fieldInk = c(0xFFE6E6E4), youInk = c(0xFFD6D6DC),
+    // the user bubble of Claude's app, measured from a screen recording: navy, no border
+    you = c(0xFF1B2D41), youRule = c(0x00000000),
 )
 
 val KlaudeLight = PiColors(
@@ -90,6 +94,7 @@ val KlaudeLight = PiColors(
     add = c(0xFF00D100), del = c(0xFFEA6257),  // over the dark code box, not paper
     head = c(0xFF232833), headInk = c(0xFFB6BCC6), box = c(0xFF2B303B), boxInk = c(0xFFCBD1DA),
     fieldInk = c(0xFF0B0B0B), youInk = c(0xFF0B0B0B),
+    you = c(0xFFE9F1FC), youRule = c(0x00000000),
 )
 
 // --- Jipiti

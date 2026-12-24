@@ -83,8 +83,13 @@ components.
   by the agent, tool runs folded into one line each, reasoning, token counts
   and suggested replies.
 - In smooth mode the text flows in at the pace the model writes it, a few
-  words fading in at the front, and the reasoning does the same. Tables and
-  drawings still arriving show as placeholder bars, never raw source.
+  words fading in at the front, and the reasoning does the same. The chat
+  grows line by line with the reveal and follows it unless it is scrolled
+  by hand; the copy buttons and suggestions wait until the text is shown.
+  Tables and drawings still arriving show as placeholder bars, never raw
+  source.
+- A sent message flies from the box to the top of the chat, the keyboard
+  closes, and the reply fills the space below it.
 - With *Visuals* on in Functions (bridge 0.143 or later), the agent can draw
   layouts and diagrams as SVG and the chat shows them as drawings. Each one
   goes through the same allow list as the web client before it is painted,

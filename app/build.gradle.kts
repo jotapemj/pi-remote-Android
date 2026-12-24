@@ -21,8 +21,8 @@ android {
         applicationId = "com.jotapeveloper.piremote"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "0.13.0"
+        versionCode = 12
+        versionName = "0.14.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

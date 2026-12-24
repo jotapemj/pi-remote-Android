@@ -51,6 +51,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
@@ -174,6 +176,9 @@ class ComposerModel(
         attachments.remove(a)
     }
 
+    /** A prompt just sent from the box: its text, and whether it was text alone (the send flight). */
+    var onSent: ((String, Boolean) -> Unit)? = null
+
     /** A prompt; while pi works the bridge queues it as a follow-up. A "/line" runs a command. */
     fun submit(text: String = field.text): Boolean {
         val t = text.trim()
@@ -207,6 +212,8 @@ class ComposerModel(
         // no link: the text and attachments stay
         if (!send(msg)) { noLink++; return false }
         if (own) { field = TextFieldValue(""); attachments.clear() }
+        // the keyboard goes; typed text alone flies to its bubble
+        if (own) onSent?.invoke(t, att.isEmpty())
         sending = true
         return true
     }
@@ -378,6 +385,17 @@ fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, mod
             val shape = RoundedCornerShape(26.dp)
             val maxH = (LocalConfiguration.current.screenHeightDp * 0.38f).dp
             val style = MaterialTheme.typography.bodyLarge.copy(fontSize = 13.5.sp, lineHeight = 1.45.em, color = c.fieldInk)
+            val flight = com.jotapeveloper.piremote.ui.chat.LocalFlight.current
+            val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+            val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+            androidx.compose.runtime.SideEffect {
+                model.onSent = { t, alone ->
+                    if (alone) flight.start(t)
+                    flight.sent()
+                    // sent: the keyboard closes so the reply has the screen (as Claude's app)
+                    keyboard?.hide(); focusManager.clearFocus()
+                }
+            }
             BasicTextField(
                 model.input,
                 enabled = enabled, textStyle = style, cursorBrush = SolidColor(c.amber),
@@ -399,7 +417,8 @@ fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, mod
                         drawContent()
                         drawDashes(dash, c.faint.copy(alpha = c.faint.alpha * 0.55f), c.ink, shine)
                     })
-                    .padding(start = 54.dp, end = endPad, top = 15.dp, bottom = 15.dp),
+                    .padding(start = 54.dp, end = endPad, top = 15.dp, bottom = 15.dp)
+                    .onGloballyPositioned { flight.field = it.boundsInRoot() },
                 decorator = { inner ->
                     Box {
                         if (model.input.text.isEmpty()) {

@@ -37,6 +37,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -102,6 +104,8 @@ fun MarkdownBlocks(
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         blocks.forEachIndexed { i, b ->
+            // not reached by the front yet: no room taken (see RichText)
+            if (tail > -fade && shares[i] >= sizes[i] && sizes[i] > 0f) return@forEachIndexed
             key(i) {
                 val enter = remember { if (i >= enterFrom) Animatable(0f) else null }
                 if (enter != null) LaunchedEffect(Unit) { enter.animateTo(1f, tween(typeMs(b, cs))) }
@@ -216,7 +220,27 @@ private fun RichText(text: AnnotatedString, style: TextStyle, color: Color, modi
             }
         }
     }
-    Text(text.fadeTail(tail, color, fade, Pi.colors.lit), draw, style = style, color = color, onTextLayout = { layout = it })
+    // while revealing, it is only as tall as the line the front is on: the lines
+    // still to come take no room, so the chat grows (and follows) with the reveal
+    // and not in jumps with each chunk that arrives.
+    // One spare line below (JP): a line opens before its words fade in, so the
+    // growth never mixes with the word fade.
+    val cut = if (tail <= 0f) draw else Modifier.clipToBounds().layout { m, c ->
+        val p = m.measure(c)
+        val l = layout
+        val front = text.length - tail
+        val h = when {
+            l == null -> p.height
+            front <= 0f -> kotlin.math.ceil(l.getLineBottom(0)).toInt()
+            else -> {
+                val n = l.getLineForOffset((front.toInt() - 1).coerceIn(0, text.length - 1))
+                val bottom = l.getLineBottom(n)
+                kotlin.math.ceil(bottom + (bottom - l.getLineTop(n))).toInt()
+            }
+        }.coerceAtMost(c.maxHeight)
+        layout(p.width, h) { p.place(0, 0) }
+    }.then(draw)
+    Text(text.fadeTail(tail, color, fade, Pi.colors.lit), cut, style = style, color = color, onTextLayout = { layout = it })
 }
 
 /** Inline spans to styled text. Links open in the browser (http/https only, by the parser). */
@@ -250,6 +274,7 @@ private fun ListView(b: Block.ListBlock, style: TextStyle, color: Color, tail: F
         val pend = FloatArray(texts.size)
         for (i in texts.indices.reversed()) { pend[i] = if (tail > -fade) minOf(tail - after, texts[i].length + 1f) else Float.NEGATIVE_INFINITY; after += texts[i].length + 1 }
         texts.forEachIndexed { i, text ->
+            if (tail > -fade && pend[i] >= text.length + 1f) return@forEachIndexed
             Row {
                 // the marker shows with the item's first letter
                 val mark = if (pend[i] >= text.length) 0f else 1f

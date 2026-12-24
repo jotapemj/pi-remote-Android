@@ -5,6 +5,13 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Typeface
+import android.util.LruCache
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,7 +33,6 @@ import androidx.core.content.FileProvider
 import com.jotapeveloper.piremote.R
 import kotlinx.coroutines.delay
 import java.io.File
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,8 +44,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.TextStyle
@@ -62,11 +66,6 @@ private const val CHAT_FONT = "pichat"
 @Composable
 internal fun SvgBox(b: Block.Svg, chat: TextStyle) {
     val c = Pi.colors
-    // the engine draws no scripts either way; the allow list already ran
-    val svg = remember(b.drawing.svg) {
-        try { SVG.getFromString(withChatFont(b.drawing.svg)) } catch (_: Exception) { null }
-    }
-    if (svg == null) { CodeBox(Block.Code("svg", b.source)); return }
     val fonts = chatTypefaces(chat.fontFamily)
     val ink = c.ink.toArgb()
     val css = remember(ink) { "svg { color: #%06X }".format(ink and 0xFFFFFF) }
@@ -74,20 +73,51 @@ internal fun SvgBox(b: Block.Svg, chat: TextStyle) {
     Box(Modifier.fillMaxWidth().border(1.dp, c.rule, shape)) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 48.dp)) {
             val w = minOf(maxWidth, b.drawing.width.dp)
-            Canvas(Modifier.size(w, w * (b.drawing.height / b.drawing.width))) {
-                drawIntoCanvas { canvas ->
-                    SVG.registerExternalFileResolver(fonts)
-                    svg.renderToCanvas(canvas.nativeCanvas, RenderOptions().css(css).viewPort(0f, 0f, size.width, size.height))
+            val h = w * (b.drawing.height / b.drawing.width)
+            val px = with(LocalDensity.current) { w.roundToPx() to h.roundToPx() }
+            // painted once to a picture, off the main thread, and kept: a big drawing
+            // replayed as vectors on every frame (fades, scroll) froze the app for seconds
+            val key = "${b.drawing.svg.hashCode()}:${b.drawing.svg.length}:$ink:${chat.fontFamily}:${px.first}x${px.second}"
+            val img by produceState(RASTERS.get(key), key) {
+                if (value != null) return@produceState
+                value = withContext(Dispatchers.Default) {
+                    raster(b.drawing.svg, css, fonts, px.first, px.second)?.also { RASTERS.put(key, it) } ?: BROKEN
                 }
             }
+            when {
+                img === BROKEN -> CodeBox(Block.Code("svg", b.source))
+                img != null -> Image(img!!.asImageBitmap(), null, Modifier.size(w, h))
+                else -> Box(Modifier.size(w, h))
+            }
         }
-        SvgCopy(b, svg, css, fonts, Modifier.align(Alignment.TopEnd).padding(8.dp))
+        SvgCopy(b, css, fonts, Modifier.align(Alignment.TopEnd).padding(8.dp))
     }
 }
 
+/** Rasters of the drawings in view, by content, colour, font and size (about 48 MB). */
+private val RASTERS = object : LruCache<String, Bitmap>(48 * 1024 * 1024) {
+    override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+}
+private val BROKEN: Bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ALPHA_8)
+
+/** The drawing at [w] x [h] px, or null if the engine can't read it. */
+private fun raster(src: String, css: String, fonts: SVGExternalFileResolver, w: Int, h: Int): Bitmap? {
+    val svg = parse(src) ?: return null
+    if (w <= 0 || h <= 0) return null
+    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    synchronized(SVG::class.java) {
+        SVG.registerExternalFileResolver(fonts)
+        svg.renderToCanvas(android.graphics.Canvas(bmp), RenderOptions().css(css).viewPort(0f, 0f, w.toFloat(), h.toFloat()))
+    }
+    return bmp
+}
+
+// the engine draws no scripts either way; the allow list already ran
+private fun parse(src: String): SVG? = try { SVG.getFromString(withChatFont(src)) } catch (_: Exception) { null }
+
 /** Copy button that asks what to copy: the source as typed or the drawing as a picture. */
 @Composable
-private fun SvgCopy(b: Block.Svg, svg: SVG, css: String, fonts: SVGExternalFileResolver, modifier: Modifier) {
+private fun SvgCopy(b: Block.Svg, css: String, fonts: SVGExternalFileResolver, modifier: Modifier) {
     val c = Pi.colors
     val ctx = LocalContext.current
     var ask by remember { mutableStateOf(false) }
@@ -112,7 +142,7 @@ private fun SvgCopy(b: Block.Svg, svg: SVG, css: String, fonts: SVGExternalFileR
                     copyToClipboard(ctx, b.source); ask = false; done = true
                 }
                 CopyChoice(R.drawable.ic_image, stringResource(R.string.svg_copy_image)) {
-                    copyImage(ctx, svg, css, fonts, b.drawing.width, b.drawing.height); ask = false; done = true
+                    copyImage(ctx, b.drawing.svg, css, fonts, b.drawing.width, b.drawing.height); ask = false; done = true
                 }
             }
         },
@@ -136,13 +166,9 @@ private fun CopyChoice(icon: Int, label: String, onClick: () -> Unit) {
 }
 
 /** The drawing as a PNG on the clipboard, at twice its size (longest side at most 2048 px). */
-private fun copyImage(ctx: Context, svg: SVG, css: String, fonts: SVGExternalFileResolver, w: Float, h: Float) {
+private fun copyImage(ctx: Context, src: String, css: String, fonts: SVGExternalFileResolver, w: Float, h: Float) {
     val k = minOf(2f, 2048f / maxOf(w, h))
-    val bw = (w * k).toInt().coerceAtLeast(1)
-    val bh = (h * k).toInt().coerceAtLeast(1)
-    val bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
-    SVG.registerExternalFileResolver(fonts)
-    svg.renderToCanvas(android.graphics.Canvas(bmp), RenderOptions().css(css).viewPort(0f, 0f, bw.toFloat(), bh.toFloat()))
+    val bmp = raster(src, css, fonts, (w * k).toInt().coerceAtLeast(1), (h * k).toInt().coerceAtLeast(1)) ?: return
     val dir = File(ctx.cacheDir, "clip").apply { mkdirs() }
     val f = File(dir, "drawing.png")
     f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }

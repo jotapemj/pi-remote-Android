@@ -33,6 +33,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -141,15 +143,22 @@ fun UserBubble(item: Item) {
             PressItem(R.drawable.ic_copy, copyLabel) { copyToClipboard(ctx, item.text) },
             PressItem(R.drawable.ic_select, selLabel) { selecting = true },
         ))
+        // the bubble of a message just sent stays hidden while its text flies here
+        val flight = LocalFlight.current
+        val flying = flight.claims(item.id, item.text)
+        val chatStyle = MaterialTheme.typography.bodyMedium
+        if (flying) androidx.compose.runtime.SideEffect { flight.style = chatStyle }
         Column(
-            Modifier.widthIn(max = (LocalConfiguration.current.screenWidthDp * 0.8f).dp)
+            Modifier.then(if (flying) Modifier.onGloballyPositioned { flight.to = it.boundsInRoot() } else Modifier)
+                .graphicsLayer { alpha = if (flying) 0f else 1f }
+                .widthIn(max = (LocalConfiguration.current.screenWidthDp * 0.8f).dp)
                 .pressPoint(press)
                 .then(if (item.text.isEmpty()) Modifier else Modifier.pointerInput(Unit) {
                     detectTapGestures(onLongPress = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); press.shown = true })
                 })
-                .clip(RoundedCornerShape(18.dp)).background(c.raise)
-                .border(1.dp, c.rule, RoundedCornerShape(18.dp))
-                .padding(horizontal = 17.dp, vertical = 13.dp),
+                .clip(RoundedCornerShape(18.dp)).background(c.you)
+                .border(1.dp, c.youRule, RoundedCornerShape(18.dp))
+                .padding(horizontal = BUBBLE_PAD_H, vertical = BUBBLE_PAD_V),
         ) {
             val macro = item.data.str("macro")
             if (macro != null) {
@@ -216,7 +225,11 @@ fun AssistantText(item: Item, actions: Boolean) {
                 if (item.streaming) MarkdownBlocks(blocks) else SelectionContainer { MarkdownBlocks(blocks) }
             }
         }
-        if (actions) ReplyActions(item, text)
+        // copy and tokens wait for the reveal to finish: shown at the turn's end they
+        // sat under text that had not appeared yet
+        AnimatedVisibility(actions && tail == null, enter = fadeIn(tween(220)), exit = androidx.compose.animation.ExitTransition.None) {
+            ReplyActions(item, text)
+        }
     }
 }
 
@@ -228,12 +241,22 @@ fun AssistantText(item: Item, actions: Boolean) {
  * whole paragraphs grey after they had appeared. [from]: where the front
  * starts for a live item (0, or what is already there to skip replaying it).
  */
+/** Replies still revealing (smooth mode): what follows them (suggestions) waits. */
+object Revealing {
+    val ids = androidx.compose.runtime.mutableStateListOf<Long>()
+}
+
+/** Reveal cap, chars/s, when text comes in bursts: the [REVEAL_FADE] edge still takes ~0.1 s to cross. */
+private const val MAX_PACE = 260f
+/** The cap's top when the model writes steadily faster: the reveal keeps up with it. */
+private const val FAST_PACE = 900f
+
 @Composable
 fun smoothTail(id: Long, blocks: List<Block>, streaming: Boolean, from: Float): Float? {
     val cs = Pi.colors
     val len = remember(blocks) { blocks.sumOf { blockLen(it, cs) }.toFloat() }
     var front by remember(id) { mutableFloatStateOf(if (streaming) from else Float.MAX_VALUE) }
-    val pace = remember(id) { floatArrayOf(0f, 0f, from) }   // speed, rate, last len
+    val pace = remember(id) { floatArrayOf(0f, 0f, from, 0f) }   // speed, rate, last len, steady rate
     // the front runs one edge past the end, so the last letters finish fading too
     val end = len + REVEAL_FADE
     val lenNow by rememberUpdatedState(len)
@@ -242,20 +265,28 @@ fun smoothTail(id: Long, blocks: List<Block>, streaming: Boolean, from: Float): 
     // so the text before them finishes its fade instead of waiting half lit
     val waiting by rememberUpdatedState(blocks.lastOrNull() == Block.TableSkeleton)
     LaunchedEffect(id, front < end) {
+        if (front >= end) return@LaunchedEffect
         var last = 0L
-        while (front < lenNow + REVEAL_FADE) withFrameNanos { now ->
+        Revealing.ids += id
+        try { while (front < lenNow + REVEAL_FADE) withFrameNanos { now ->
             val dt = if (last == 0L) 1 / 60f else ((now - last) / 1e9f).coerceIn(1 / 240f, 1 / 15f)
             last = now
             // arrival rate, chars/s, smoothed over ~0.6 s
             val got = (lenNow - pace[2]).coerceAtLeast(0f); pace[2] = lenNow
             if (streamingNow) pace[1] += (got / dt - pace[1]) * (1f - kotlin.math.exp(-dt / 0.6f))
+            // the same over ~1.5 s: a steady model shows in it, a lone burst barely
+            if (streamingNow) pace[3] += (got / dt - pace[3]) * (1f - kotlin.math.exp(-dt / 1.5f))
             val rate = pace[1].coerceAtLeast(40f)
             // the rate, plus whatever brings the backlog back to ~0.25 s
             val gap = lenNow - front
             val target = if (streamingNow) rate + (gap - rate * 0.25f) / 0.35f else maxOf(rate, gap / 0.3f)
-            pace[0] += (target.coerceAtLeast(30f) - pace[0]) * (1f - kotlin.math.exp(-dt / 0.15f))
+            // capped: a burst (a reply that lands whole) would otherwise run the front
+            // at thousands of chars/s and the edge would never be seen
+            // never slower than the model writes, up to FAST_PACE
+            val cap = pace[3].coerceIn(MAX_PACE, FAST_PACE)
+            pace[0] += (target.coerceIn(30f, cap) - pace[0]) * (1f - kotlin.math.exp(-dt / 0.15f))
             front = minOf(if (streamingNow && !waiting) lenNow else lenNow + REVEAL_FADE, front + pace[0].coerceAtLeast(30f) * dt)
-        }
+        } } finally { Revealing.ids.remove(id) }
     }
     return if (streaming || front < end) len - front else null
 }
@@ -772,7 +803,8 @@ fun SuggestRows(item: Item, retiring: Boolean = false) {
     // they grow in instead of popping: the list is anchored at the bottom, so the
     // chat above glides up as they open
     val seen = remember(item.id) { androidx.compose.animation.core.MutableTransitionState(false) }
-    seen.targetState = !retiring
+    // they come in once the reply above has finished revealing, not under unshown text
+    seen.targetState = !retiring && (seen.currentState || Revealing.ids.isEmpty())
     AnimatedVisibility(seen, enter = expandVertically(tween(420, easing = PiEase), expandFrom = Alignment.Top) + fadeIn(tween(420)),
         exit = shrinkVertically(tween(RETIRE_MS, easing = PiEase), shrinkTowards = Alignment.Top) + fadeOut(tween(RETIRE_MS))) {
     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
