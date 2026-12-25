@@ -51,6 +51,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.unit.em
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -174,8 +179,21 @@ fun UserBubble(item: Item) {
             MediaStrip(ims, fls, gap = 6.dp, radius = 10.dp,
                 modifier = if (item.text.isNotEmpty()) Modifier.padding(bottom = 6.dp) else Modifier)
             if (item.text.isNotEmpty()) {
+                // dictated and sent as it was: a thin mic in front, italics (web: .utext.uvoice)
+                val voice = item.data.bool("voice")
+                val body = if (!voice) androidx.compose.ui.text.AnnotatedString(item.text) else androidx.compose.ui.text.buildAnnotatedString {
+                    appendInlineContent("mic", "🎤"); append(item.text)
+                }
+                val mic = if (!voice) emptyMap() else mapOf("mic" to androidx.compose.foundation.text.InlineTextContent(
+                    androidx.compose.ui.text.Placeholder(1.6.em, 1.15.em, androidx.compose.ui.text.PlaceholderVerticalAlign.TextCenter)) {
+                    // 1.15 em of mic, then .45 em of air
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                        Icon(painterResource(R.drawable.ic_mic_thin), null, Modifier.fillMaxHeight().aspectRatio(1f), tint = c.youInk)
+                    }
+                })
                 Text(
-                    item.text, style = MaterialTheme.typography.bodyMedium, color = c.youInk,
+                    body, inlineContent = mic, fontStyle = if (voice) androidx.compose.ui.text.font.FontStyle.Italic else null,
+                    style = MaterialTheme.typography.bodyMedium, color = c.youInk,
                     maxLines = if (folded) 3 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
                     onTextLayout = { if (!folded && it.lineCount > 6) foldable = true },
                 )

@@ -36,6 +36,7 @@ class AppContainer(app: Application) {
     /** A task to show, from its notification (MainActivity); the screen takes it and clears it. */
     val openSched = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     val voice = com.jotapeveloper.piremote.voice.Voice(app, http, prefs, credentials.current, scope)
+    val dictation = com.jotapeveloper.piremote.voice.Dictation(http, credentials.current, scope)
 }
 
 class PiApp : Application() {

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stt_dictation">Dictée</string>
+    <string name="stt_on">Dictée vocale et appels</string>
+    <string name="stt_where">Fournisseur</string>
+    <string name="stt_local">Ce PC</string>
+    <string name="stt_remote">Serveur externe</string>
+    <string name="stt_model">Modèle</string>
+    <string name="stt_auto">Automatique</string>
+    <string name="stt_lang">Langue</string>
+    <string name="stt_lang_auto">Détecter</string>
+    <string name="stt_lang_ui">Système</string>
+    <string name="stt_server">Serveur externe</string>
+    <string name="stt_url">URL</string>
+    <string name="stt_rmodel">Modèle</string>
+    <string name="stt_key">Clé (facultative)</string>
+    <string name="stt_key_saved">Clé enregistrée</string>
+    <string name="stt_no_server">Non configuré</string>
+    <string name="stt_dl_t">Dictée vocale</string>
+    <string name="stt_dl_b">faster-whisper et le modèle %1$s (~%2$s Mo) sont téléchargés sur ce PC.</string>
+    <string name="stt_dl_cuda">Avec une carte NVIDIA, les bibliothèques CUDA (~1,1 Go) sont ajoutées pour l’utiliser.</string>
+    <string name="stt_inst_fail">Installation de la dictée impossible</string>
+    <string name="stt_rec">Dicter</string>
+    <string name="stt_stop">Arrêter et transcrire</string>
+    <string name="stt_cancel">Annuler</string>
+    <string name="stt_hold_send">Relâcher pour envoyer</string>
+    <string name="stt_hold_del">Relâcher pour effacer</string>
+    <string name="stt_fail">Transcription impossible</string>
+    <string name="stt_mic_denied">Pas d’autorisation pour le micro.</string>
+    <string name="stt_empty">Pas compris</string>
+    <string name="stt_conn">Erreur de connexion</string>
+    <string name="stt_wait_bt">En attente du Bluetooth…</string>
+    <string name="stt_on_disk">téléchargé</string>
+</resources>

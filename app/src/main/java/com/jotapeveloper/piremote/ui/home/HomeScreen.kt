@@ -122,6 +122,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -324,6 +325,10 @@ private fun HomeBody(app: AppContainer) {
         },
         warm = { id -> app.voice.warm(id, app.link::send) },
     )
+    val dictate = rememberDictate(app, conv.state, voicePrefs, notes = { notes.add(it, convNow.items.lastOrNull()?.id) },
+        blank = { composer.field.text.isBlank() && composer.attachments.isEmpty() }) { lang }
+    composer.mic = app.dictation
+    SideEffect { app.dictation.onText = composer::dictated }
     LaunchedEffect(app.link.events) {
         app.link.events.collect { m ->
             when (m) {
@@ -440,6 +445,7 @@ private fun HomeBody(app: AppContainer) {
         pickFolder = { pickFolder = it }, logOut = logOut,
         requestLong = { t, f -> app.link.request(t, f, 180_000) },
         voice = app.voice,
+        dictation = app.dictation,
         imgUrl = creds?.let { cr -> { u: String ->
             cr.address.base.newBuilder().addPathSegments("api/img").addQueryParameter("token", cr.token).addQueryParameter("u", u).build().toString()
         } },
@@ -513,7 +519,8 @@ private fun HomeBody(app: AppContainer) {
         ) {
             if (!conv.state.chat) BgLine(bg) { bgList = true }
             ReadoutBar(conv.state, readout, appLang(), now, shown = barShown && conv.ready)
-            Composer(conv, composer, { macros.show(app.link::send) }, Modifier.weight(1f, fill = false), linkOk = view is LinkView.Fine)
+            Composer(conv, composer, { macros.show(app.link::send) }, Modifier.weight(1f, fill = false), linkOk = view is LinkView.Fine,
+                dictate = dictate)
         }
     }
     }
@@ -679,3 +686,62 @@ private fun Modifier.footerSheet(fill: androidx.compose.ui.graphics.Color, line:
         }
         drawPath(edge, line, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
     }
+
+/**
+ * Dictation for the composer (web: wireMic, sttSync): null while it is off
+ * or nothing can transcribe. Asks the mic permission on the first press, and
+ * stops (keeping the text) when the app goes to the background.
+ */
+@Composable
+private fun rememberDictate(
+    app: com.jotapeveloper.piremote.AppContainer, state: com.jotapeveloper.piremote.protocol.BridgeState,
+    v: com.jotapeveloper.piremote.data.VoicePrefs, notes: (String) -> Unit, blank: () -> Boolean, lang: () -> String,
+): com.jotapeveloper.piremote.ui.composer.Dictate? {
+    val ctx = LocalContext.current
+    val d = app.dictation
+    val denied = androidx.compose.ui.res.stringResource(R.string.stt_mic_denied)
+    val failed = androidx.compose.ui.res.stringResource(R.string.stt_inst_fail)
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (!ok) android.widget.Toast.makeText(ctx, denied, android.widget.Toast.LENGTH_SHORT).show()
+    }
+    // the install asked from Voice ended: dictation on, or say why not
+    val stt = state.stt
+    LaunchedEffect(stt) {
+        d.sync(stt, turnOn = { app.prefs.setVoice(app.prefs.voice.value.copy(stt = true)) }) { err -> notes(failed + (err?.let { ": $it" } ?: "")) }
+    }
+    // the browser cuts the mic in the background; here it stops too, keeping what was said
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) d.stop(false) }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    // switched off while recording: what was said stays
+    val on = v.stt && state.sttUsable
+    LaunchedEffect(on) { if (!on) d.stop(false) }
+    if (!on && d.phase == com.jotapeveloper.piremote.voice.Dictation.Phase.IDLE) return null
+    val start = androidx.compose.runtime.rememberUpdatedState {
+        if (app.link.conversation.value.state.stt?.str("engine") != "remote")
+            app.link.send(kotlinx.serialization.json.buildJsonObject { put("type", kotlinx.serialization.json.JsonPrimitive("stt_warm")) })
+        // the field goes away under the panel: drop focus first, then close the IME for sure
+        focus.clearFocus(force = true); keyboard?.hide()
+        (ctx.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+            .hideSoftInputFromWindow(view.windowToken, 0)
+        d.start(if (app.prefs.voice.value.sttUi) lang() else "", blank())
+    }
+    return remember(d) {
+        com.jotapeveloper.piremote.ui.composer.Dictate(d,
+            allowed = {
+                val ok = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) ==
+                    android.content.pm.PackageManager.PERMISSION_GRANTED
+                if (!ok) ask.launch(android.Manifest.permission.RECORD_AUDIO)
+                ok
+            },
+            begin = { start.value() },
+        )
+    }
+}

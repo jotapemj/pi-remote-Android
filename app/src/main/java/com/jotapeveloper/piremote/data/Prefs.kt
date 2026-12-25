@@ -31,7 +31,11 @@ data class Behaviour(
 )
 
 /** Read aloud: on, voice and speed are this phone's; the model is the PC's (web: pi.tts*). */
-data class VoicePrefs(val on: Boolean = false, val male: Boolean = false, val speed: Float = 1f)
+data class VoicePrefs(
+    val on: Boolean = false, val male: Boolean = false, val speed: Float = 1f,
+    /** Dictation in the composer; its language detected or the system's (web: pi.stt, pi.sttLang). */
+    val stt: Boolean = false, val sttUi: Boolean = false,
+)
 
 class Prefs(ctx: Context) {
     private val p = ctx.getSharedPreferences("prefs", Context.MODE_PRIVATE)
@@ -59,12 +63,15 @@ class Prefs(ctx: Context) {
         on = p.getBoolean("tts", false),
         male = p.getBoolean("ttsMale", false),
         speed = p.getFloat("ttsSpeed", 1f).takeIf { it in com.jotapeveloper.piremote.logic.TTS_SPEEDS } ?: 1f,
+        stt = p.getBoolean("stt", false),
+        sttUi = p.getBoolean("sttUi", false),
     ))
     val voice: StateFlow<VoicePrefs> = _voice.asStateFlow()
 
     fun setVoice(v: VoicePrefs) {
         _voice.value = v
-        p.edit().putBoolean("tts", v.on).putBoolean("ttsMale", v.male).putFloat("ttsSpeed", v.speed).apply()
+        p.edit().putBoolean("tts", v.on).putBoolean("ttsMale", v.male).putFloat("ttsSpeed", v.speed)
+            .putBoolean("stt", v.stt).putBoolean("sttUi", v.sttUi).apply()
     }
 
     fun setLook(l: Look) {

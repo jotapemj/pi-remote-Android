@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stt_dictation">Dictation</string>
+    <string name="stt_on">Voice dictation and calls</string>
+    <string name="stt_where">Provider</string>
+    <string name="stt_local">This PC</string>
+    <string name="stt_remote">External server</string>
+    <string name="stt_model">Model</string>
+    <string name="stt_auto">Automatic</string>
+    <string name="stt_lang">Language</string>
+    <string name="stt_lang_auto">Detect</string>
+    <string name="stt_lang_ui">System</string>
+    <string name="stt_server">External server</string>
+    <string name="stt_url">URL</string>
+    <string name="stt_rmodel">Model</string>
+    <string name="stt_key">Key (optional)</string>
+    <string name="stt_key_saved">Key saved</string>
+    <string name="stt_no_server">Not set</string>
+    <string name="stt_dl_t">Voice dictation</string>
+    <string name="stt_dl_b">faster-whisper and the %1$s model (~%2$s MB) are downloaded to this PC.</string>
+    <string name="stt_dl_cuda">With an NVIDIA card, the CUDA libraries (~1.1 GB) are added to use it.</string>
+    <string name="stt_inst_fail">Dictation install failed</string>
+    <string name="stt_rec">Dictate</string>
+    <string name="stt_stop">Stop and transcribe</string>
+    <string name="stt_cancel">Cancel</string>
+    <string name="stt_hold_send">Release to send</string>
+    <string name="stt_hold_del">Release to delete</string>
+    <string name="stt_fail">Could not transcribe</string>
+    <string name="stt_mic_denied">No permission to use the microphone.</string>
+    <string name="stt_empty">Not understood</string>
+    <string name="stt_conn">Connection error</string>
+    <string name="stt_wait_bt">Waiting for Bluetooth…</string>
+    <string name="stt_on_disk">downloaded</string>
+</resources>

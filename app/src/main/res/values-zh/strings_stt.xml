@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stt_dictation">听写</string>
+    <string name="stt_on">语音听写与通话</string>
+    <string name="stt_where">提供方</string>
+    <string name="stt_local">此电脑</string>
+    <string name="stt_remote">外部服务器</string>
+    <string name="stt_model">模型</string>
+    <string name="stt_auto">自动</string>
+    <string name="stt_lang">语言</string>
+    <string name="stt_lang_auto">自动检测</string>
+    <string name="stt_lang_ui">系统</string>
+    <string name="stt_server">外部服务器</string>
+    <string name="stt_url">URL</string>
+    <string name="stt_rmodel">模型</string>
+    <string name="stt_key">密钥（可选）</string>
+    <string name="stt_key_saved">密钥已保存</string>
+    <string name="stt_no_server">未设置</string>
+    <string name="stt_dl_t">语音听写</string>
+    <string name="stt_dl_b">将在此电脑上下载 faster-whisper 和 %1$s 模型（约 %2$s MB）。</string>
+    <string name="stt_dl_cuda">如有 NVIDIA 显卡，会额外下载 CUDA 库（约 1.1 GB）以使用它。</string>
+    <string name="stt_inst_fail">听写安装失败</string>
+    <string name="stt_rec">听写</string>
+    <string name="stt_stop">停止并转写</string>
+    <string name="stt_cancel">取消</string>
+    <string name="stt_hold_send">松开发送</string>
+    <string name="stt_hold_del">松开删除</string>
+    <string name="stt_fail">无法转写</string>
+    <string name="stt_mic_denied">没有使用麦克风的权限。</string>
+    <string name="stt_empty">未能识别</string>
+    <string name="stt_conn">连接错误</string>
+    <string name="stt_wait_bt">正在等待蓝牙…</string>
+    <string name="stt_on_disk">已下载</string>
+</resources>

@@ -53,6 +53,13 @@ data class BridgeState(val raw: JsonObject = JsonObject(emptyMap())) {
     /** The editor's read only preset: allow rules ({tool, pattern, ro}). */
     val schedReadOnly: List<JsonObject> get() = raw.arr("schedReadOnly")?.mapNotNull { it as? JsonObject }.orEmpty()
 
+    /** Dictation on the PC (bridge 0.147): engine, model, install progress; the key never comes. */
+    val stt: JsonObject? get() = raw.obj("stt")
+    /** The dictation install is running. */
+    val sttBusy: Boolean get() = stt?.str("phase").let { it != null && it != "done" && it != "error" }
+    /** Something can transcribe: the local model is on disk, or a server is set (web: sttUsable). */
+    val sttUsable: Boolean get() = stt?.let { if (it.str("engine") == "remote") !it.str("url").isNullOrEmpty() else it.bool("ready") } ?: false
+
     /** Waiting for the stop summary: the send button shows a ring. */
     val summarizing: Boolean get() = raw.bool("summarizing")
 

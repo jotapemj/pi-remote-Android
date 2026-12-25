@@ -112,7 +112,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-private enum class Page { ROOT, APPEARANCE, LANGUAGE, PREMOTE, FUNCTIONS, BGMODE, BGWAKE, TRUSTED, HELP, ABOUT, UPDATE, VOICE, GENANIM }
+internal enum class Page { ROOT, APPEARANCE, LANGUAGE, PREMOTE, FUNCTIONS, BGMODE, BGWAKE, TRUSTED, HELP, ABOUT, UPDATE, VOICE, GENANIM, STT_WHERE, STT_MODEL, STT_LANG, STT_SERVER }
 
 private const val PAYPAL = "https://www.paypal.com/donate/?hosted_button_id=7XGEUCU59RRE4"
 
@@ -156,6 +156,7 @@ class SettingsAccess(
     /** A README image through the bridge (/api/img); null without a link. */
     val imgUrl: ((String) -> String)? = null,
     val voice: com.jotapeveloper.piremote.voice.Voice? = null,
+    val dictation: com.jotapeveloper.piremote.voice.Dictation? = null,
 )
 
 /** The sheet's scroll, for pages that load more at the bottom (the store). */
@@ -267,7 +268,11 @@ fun SettingsSheet(a: SettingsAccess, start: SchedPage? = null, onDismiss: () -> 
                 Page.TRUSTED -> TrustedPage(a)
                 Page.HELP, Page.ABOUT -> Unit
                 Page.UPDATE -> UpdatePage(a.state)
-                Page.VOICE -> VoicePage(a)
+                Page.VOICE -> VoicePage(a, go)
+                Page.STT_WHERE -> SttWherePage(a, go)
+                Page.STT_MODEL -> SttModelPage(a)
+                Page.STT_LANG -> SttLangPage(a)
+                Page.STT_SERVER -> androidx.compose.runtime.CompositionLocalProvider(LocalOk provides ok) { SttServerPage(a, pop) }
                 Page.GENANIM -> {
                     val b by a.prefs.behaviour.collectAsStateLocal()
                     com.jotapeveloper.piremote.data.Motion.entries.forEach { m ->
@@ -294,6 +299,10 @@ private fun title(p: Page, s: BridgeState): String = when (p) {
     Page.ABOUT -> stringResource(R.string.set_about)
     Page.VOICE -> stringResource(R.string.vo_voice)
     Page.GENANIM -> stringResource(R.string.mo_gen_anim)
+    Page.STT_WHERE -> stringResource(R.string.stt_where)
+    Page.STT_MODEL -> stringResource(R.string.stt_model)
+    Page.STT_LANG -> stringResource(R.string.stt_lang)
+    Page.STT_SERVER -> stringResource(R.string.stt_server)
     Page.UPDATE -> "pi remote v" + (s.raw.obj("update")?.str("version") ?: "")
 }
 
@@ -595,7 +604,7 @@ private fun FunctionsPage(a: SettingsAccess, go: (Page) -> Unit) {
 
 /** Read aloud: the switch installs the model the first time, with its bar (web: voice). */
 @Composable
-private fun VoicePage(a: SettingsAccess) {
+private fun VoicePage(a: SettingsAccess, go: (Page) -> Unit) {
     val c = Pi.colors
     val v by a.prefs.voice.collectAsStateLocal()
     val want by (a.voice?.want ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsStateLocal()
@@ -630,6 +639,8 @@ private fun VoicePage(a: SettingsAccess) {
             val label = (if (x == x.toInt().toFloat()) x.toInt().toString() else x.toString()) + "×"
             ChoiceRow(label, v.speed == x) { if (v.speed != x) setV(v.copy(speed = x)) }
         }
+        androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
+        DictationSection(a, go)
     }
 }
 

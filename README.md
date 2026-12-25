@@ -122,6 +122,11 @@ components.
   (English, Spanish, German, French, Portuguese and Chinese).
 - The bridge's voice engine reads replies aloud, with the phone's media
   controls on the lock screen and in the notification.
+- With bridge 0.147 or later, the mic in the composer dictates. Words show
+  up live while you speak, over a level wave; tap to record and stop, or
+  hold and let go to send (slide onto the cross to drop it). Speech is
+  transcribed by the bridge, on the PC (faster-whisper, downloaded from
+  Settings) or on an external OpenAI compatible server.
 
 The bridge's README describes each feature in detail; the behaviour here is
 the same unless noted.

@@ -181,6 +181,19 @@ class ComposerModel(
         attachments.remove(a)
     }
 
+    /** Set by the screen: the dictation, to stop it from the send key (web: submit while stt). */
+    var mic: com.jotapeveloper.piremote.voice.Dictation? = null
+    /** The next send comes straight from the mic into an empty box: a voice bubble (web: sttVoiceNext). */
+    private var voiceNext = false
+
+    /** The dictated text at the end of what is typed, then sent if asked (web: sttInsert). */
+    fun dictated(text: String, sendIt: Boolean, voice: Boolean) {
+        val cur = field.text
+        val t = if (cur.isNotEmpty() && !cur.last().isWhitespace()) " $text" else text
+        input.edit { append(t); selection = TextRange(length) }
+        if (sendIt) { voiceNext = voice; submit(); voiceNext = false }
+    }
+
     /** A prompt just sent from the box: its text, and whether it was text alone (the send flight). */
     var onSent: ((String, Boolean) -> Unit)? = null
 
@@ -188,6 +201,10 @@ class ComposerModel(
     fun submit(text: String = field.text): Boolean {
         val t = text.trim()
         val own = text == field.text                // from the box, not a suggestion row
+        mic?.let { m ->
+            if (own && m.phase == com.jotapeveloper.piremote.voice.Dictation.Phase.REC) { m.stop(true); return true }   // stops and sends
+            if (own && m.phase != com.jotapeveloper.piremote.voice.Dictation.Phase.IDLE) return false                   // the last words still coming
+        }
         val att = if (own) attachments.toList() else emptyList()
         if (t.isEmpty() && att.isEmpty()) return false
         if (t.startsWith("/") && att.isEmpty()) {
@@ -215,12 +232,13 @@ class ComposerModel(
             val b = behaviour()
             if (b.suggest) put("suggest", true)    // the bridge asks the model when it settles
             if (b.autoName) put("autoname", true)  // the bridge asks the model for a name
+            if (voiceNext) put("voice", true)       // the bubble with a mic
         }
         // no link: the text and attachments stay
         if (!send(msg)) { noLink++; return false }
         if (own) { field = TextFieldValue(""); attachments.clear() }
         // the keyboard goes; typed text alone flies to its bubble
-        if (own) onSent?.invoke(t, att.isEmpty())
+        if (own) onSent?.invoke(t, att.isEmpty() && !voiceNext)    // a voice bubble is italic: it doesn't fly
         sending = true
         return true
     }
@@ -304,7 +322,8 @@ fun ComposerFeed(model: ComposerModel, events: SharedFlow<ServerMessage>) {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, modifier: Modifier = Modifier, linkOk: Boolean = true) {
+fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, modifier: Modifier = Modifier, linkOk: Boolean = true,
+             dictate: Dictate? = null) {
     val c = Pi.colors
     val context = LocalContext.current
     val s = conv.state
@@ -325,7 +344,14 @@ fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, mod
     val linkMsg = stringResource(R.string.link_send)
     LaunchedEffect(model.noLink) { if (model.noLink > 0) Toast.makeText(context, linkMsg, Toast.LENGTH_SHORT).show() }
 
+    val dict = dictate?.d
+    val dPhase = dict?.phase ?: com.jotapeveloper.piremote.voice.Dictation.Phase.IDLE
+    val recording = dPhase == com.jotapeveloper.piremote.voice.Dictation.Phase.REC
+    val dWait = dPhase == com.jotapeveloper.piremote.voice.Dictation.Phase.WAIT
+    // the mic: with dictation on, or while one is running (switched off mid-way)
+    val micShown = dict != null && (enabled || dPhase != com.jotapeveloper.piremote.voice.Dictation.Phase.IDLE)
     val btn = when {
+        recording || dWait -> Btn.GO                 // recording, send stops and sends
         typed && enabled && model.field.text.trimStart().startsWith("/") -> Btn.CONFIRM   // a command goes, busy or not
         s.summarizing -> Btn.WAIT_HALT
         typed && enabled -> Btn.GO                 // while busy it queues (Android: like Claude)
@@ -389,7 +415,8 @@ fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, mod
             val solid by animateColorAsState(if (focused) c.faint else c.rule, tween(180), label = "border")
             val border = solid.copy(alpha = solid.alpha * (1f - dash))
             val endPad by androidx.compose.animation.core.animateDpAsState(
-                if (btn == Btn.HIDDEN) 20.dp else 52.dp, tween(220, easing = PiEase), label = "pad",
+                when { micShown && btn != Btn.HIDDEN -> 94.dp; micShown || btn != Btn.HIDDEN -> 52.dp; else -> 20.dp },
+                tween(220, easing = PiEase), label = "pad",
             )
             val shape = RoundedCornerShape(26.dp)
             val maxH = (LocalConfiguration.current.screenHeightDp * 0.38f).dp
@@ -405,7 +432,10 @@ fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, mod
                     keyboard?.hide(); focusManager.clearFocus()
                 }
             }
-            BasicTextField(
+            val live = recording || dWait
+            if (live && dict != null) LivePanel(model.field.text, dict, style, recording, endPad, maxH, border,
+                Modifier.onGloballyPositioned { flight.field = it.boundsInRoot() })
+            else BasicTextField(
                 model.input,
                 enabled = enabled, textStyle = style, cursorBrush = SolidColor(c.amber),
                 interactionSource = focus,
@@ -437,7 +467,18 @@ fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, mod
                     }
                 },
             )
-            Box(Modifier.align(Alignment.CenterStart).padding(start = 9.dp)) {
+            val xSpot = remember { XSpot() }
+            // one row until words come: the keys sit centred in it (idle box height)
+            // derived: each live update must not recompose the whole composer, only the flip
+            val said by androidx.compose.runtime.remember(dict) { androidx.compose.runtime.derivedStateOf {
+                dict != null && dict.phase == com.jotapeveloper.piremote.voice.Dictation.Phase.REC &&
+                    (model.field.text.isNotBlank() || dict.live.isNotBlank()) } }
+            val recPad by androidx.compose.animation.core.animateDpAsState(if (said) 9.dp else 7.dp, tween(220, easing = PiEase), label = "recPad")
+            if (recording && dict != null) {
+                CrossKey(dict, xSpot, Modifier.align(Alignment.BottomStart).padding(start = 9.dp, bottom = recPad))
+                RecBar(dict, Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                    .padding(start = 53.dp, end = if (dict.hold) 53.dp else 95.dp, bottom = recPad))
+            } else Box(Modifier.align(Alignment.CenterStart).padding(start = 9.dp)) {
                 SlashKey(enabled, query != null || menu, Modifier) {
                     // palette open: the key closes it; else the menu (the keyboard stays: JP)
                     if (query != null) model.field = TextFieldValue("")
@@ -448,7 +489,18 @@ fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, mod
             }
             // uploads running: grey, arrow, no tap (web: .send.upwait; stop still works)
             val uploading = (btn == Btn.GO || btn == Btn.CONFIRM) && model.attachments.any { it.busy } || btn == Btn.GO && down
-            SendKey(btn, uploading, Modifier.padding(end = 9.dp)) {
+            val keyAt = if (recording) Modifier.align(Alignment.BottomEnd).padding(bottom = recPad) else Modifier
+            if (micShown && dictate != null) {
+                val micEnd by androidx.compose.animation.core.animateDpAsState(
+                    if (btn == Btn.HIDDEN) 9.dp else 51.dp, tween(220, easing = PiEase), label = "micEnd")
+                MicKey(dictate, xSpot, hidden = recording && dict!!.hold, keyAt.padding(end = micEnd))
+            }
+            // dictation warnings: over the box, between the keys, 2 s (web: #recBar.flash)
+            if (dict != null && !live) SttFlash(dict, Modifier.align(Alignment.Center).padding(horizontal = 53.dp))
+            // recording: amber and it sends; holding over the cross, grey (web: #field.rec .send)
+            val sendLocked = if (recording) dict!!.hold && dict.over else uploading || dWait
+            SendKey(btn, sendLocked, keyAt.padding(end = 9.dp)) {
+                if (recording) { dict!!.stop(true); return@SendKey }
                 when (btn) {
                     Btn.GO, Btn.CONFIRM -> model.submit()
                     Btn.HALT, Btn.WAIT_HALT -> model.stop()
