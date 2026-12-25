@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = (application as PiApp).container
+        takeSched(intent)
         setContent {
             val look by app.prefs.look.collectAsStateWithLifecycle()
             PiTheme(look.family, look.mode) {
@@ -50,5 +51,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        takeSched(intent)
+    }
+
+    /** A task's notification: its sheet opens over the chat. */
+    private fun takeSched(i: android.content.Intent?) {
+        val id = i?.getStringExtra(com.jotapeveloper.piremote.bg.Notices.EXTRA_SCHED) ?: return
+        i.removeExtra(com.jotapeveloper.piremote.bg.Notices.EXTRA_SCHED)
+        (application as PiApp).container.openSched.value = id
     }
 }

@@ -190,12 +190,13 @@ internal fun SettingsAccess.confirmRestart(title: String, body: String, ok: Stri
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsSheet(a: SettingsAccess, onDismiss: () -> Unit) {
+fun SettingsSheet(a: SettingsAccess, start: SchedPage? = null, onDismiss: () -> Unit) {
     // closing from a row slides the sheet out too, it doesn't vanish
     val sheet = com.jotapeveloper.piremote.ui.common.rememberPiSheetState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val close: () -> Unit = { sheet.close(scope, onDismiss) }
-    val stack = remember { mutableStateListOf<Any>(Page.ROOT) }
+    // a task's pages open straight from the rail, without the menu under them
+    val stack = remember { mutableStateListOf<Any>(start ?: Page.ROOT) }
     val page = stack.last()
     // which way the pages turn: forward slides left, back slides right (web: turnTo)
     var dir by remember { mutableIntStateOf(1) }
@@ -211,6 +212,8 @@ fun SettingsSheet(a: SettingsAccess, onDismiss: () -> Unit) {
     val ok = remember { OkSlot() }
     val cache = remember { AgentCache() }
     val forms = remember { AgentForms() }
+    val sched = remember { SchedForms().also { if (start is SchedPage.Edit) it.draft = SchedDraft(null) } }
+    val goSched: (SchedPage) -> Unit = { dir = 1; stack.add(it) }
     // a form with changes asks before going back (web: compGuard, instrGuard)
     val back: () -> Unit = {
         if (ok.action != null && stack.size > 1) a.confirm(Confirm(a.strings(R.string.ag_discard_q), ok = a.strings(R.string.ag_yes),
@@ -225,7 +228,7 @@ fun SettingsSheet(a: SettingsAccess, onDismiss: () -> Unit) {
             if (stack.size > 1) Box(Modifier.clip(RoundedCornerShape(8.dp)).pressable(stringResource(R.string.close), back).padding(4.dp)) {
                 Icon(painterResource(R.drawable.ic_arrow_back), null, Modifier.size(22.dp), tint = Pi.colors.dim)
             }
-            Text((if (page is AgentPage) agentTitle(page) else title(page as Page, a.state)).uppercase(), Modifier.weight(1f),
+            Text((when (page) { is AgentPage -> agentTitle(page); is SchedPage -> schedTitle(page, a, sched); else -> title(page as Page, a.state) }).uppercase(), Modifier.weight(1f),
                 fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.1.em, color = Pi.colors.faint,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             // the page's save: the only way to disk
@@ -248,6 +251,8 @@ fun SettingsSheet(a: SettingsAccess, onDismiss: () -> Unit) {
             .padding(start = 14.dp, end = 14.dp, bottom = 18.dp)) {
             if (page is AgentPage) androidx.compose.runtime.CompositionLocalProvider(LocalOk provides ok, LocalSheetScroll provides scroll) {
                 AgentPages(page, a, cache, forms, goAgent, pop)
+            } else if (page is SchedPage) androidx.compose.runtime.CompositionLocalProvider(LocalOk provides ok) {
+                SchedPages(page, a, sched, cache, goSched, pop, close)
             } else when (page as Page) {
                 Page.ROOT -> RootPage(a, go, goAgent, close)
                 Page.APPEARANCE -> AppearancePage(a.prefs)
@@ -315,18 +320,19 @@ private fun MenuSheet(state: androidx.compose.material3.SheetState, onDismiss: (
 @Composable
 internal fun PickRow(
     icon: Int?, label: String, value: String? = null, chevron: Boolean = false, hint: String? = null,
-    tint: Color? = null, check: Boolean = false, end: Int? = null, down: Boolean = false, onClick: () -> Unit,
+    tint: Color? = null, check: Boolean = false, end: Int? = null, down: Boolean = false, iconTint: Color? = null,
+    mono: Boolean = false, onClick: () -> Unit,
 ) {
     val c = Pi.colors
     val shape = RoundedCornerShape(12.dp)
     Row(Modifier.padding(bottom = 7.dp).fillMaxWidth().heightIn(min = 50.dp).tapCard(shape, c.raise, label, onClick = onClick)
         .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        if (icon != null) Icon(painterResource(icon), null, Modifier.size(22.dp), tint = tint ?: c.ink)
+        if (icon != null) Icon(painterResource(icon), null, Modifier.size(22.dp), tint = iconTint ?: tint ?: c.ink)
         else if (check) Box(Modifier.width(22.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                MarqueeText(label, Modifier.weight(1f, fill = false), androidx.compose.material3.LocalTextStyle.current.copy(fontSize = 14.sp), tint ?: c.ink)
+                MarqueeText(label, Modifier.weight(1f, fill = false), if (mono) MonoData.copy(fontSize = 14.sp) else androidx.compose.material3.LocalTextStyle.current.copy(fontSize = 14.sp), tint ?: c.ink)
                 value?.let { Text("  $it", fontSize = 14.sp, color = c.faint, maxLines = 1) }
             }
             hint?.let { MarqueeText(it, Modifier.padding(top = 3.dp), MonoData.copy(fontSize = 12.sp, lineHeight = 17.sp), c.faint) }
@@ -565,6 +571,12 @@ private fun FunctionsPage(a: SettingsAccess, go: (Page) -> Unit) {
     SwitchCard(stringResource(R.string.set_visuals), s.bool("visuals")) { on ->
         a.confirmRestart(a.strings(R.string.set_visuals), a.strings(if (on) R.string.set_visuals_warn else R.string.set_apply_restart),
             a.strings(if (on) R.string.set_activate else R.string.set_confirm)) { a.send(msg("visuals_set", "on" to on)) }
+    }
+    // scheduled tasks: no restart (the clock is the bridge's); on asks first, off at once
+    SwitchCard(stringResource(R.string.sched_feature), s.bool("schedOn")) { on ->
+        val set = { a.send(msg("sched_set", "on" to on)); Unit }
+        if (!on) set()
+        else a.confirm(Confirm(a.strings(R.string.sched_feature), a.strings(R.string.sched_warn), a.strings(R.string.set_activate), onOk = set))
     }
     PickRow(null, stringResource(R.string.bg_tasks), value = stringResource(bgModeLabel(bgMode(a.state))), chevron = true) { go(Page.BGMODE) }
     val wake = s.long("bgWakeMax")

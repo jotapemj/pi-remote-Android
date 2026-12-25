@@ -10,6 +10,9 @@ import com.jotapeveloper.piremote.logic.TurnView
 import com.jotapeveloper.piremote.logic.turnEffects
 import com.jotapeveloper.piremote.protocol.Conversation
 import com.jotapeveloper.piremote.protocol.Kind
+import com.jotapeveloper.piremote.protocol.ServerMessage
+import com.jotapeveloper.piremote.protocol.obj
+import com.jotapeveloper.piremote.protocol.str
 import com.jotapeveloper.piremote.protocol.link.BridgeLink
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,9 +36,24 @@ class TurnWatcher(private val ctx: Context, private val link: BridgeLink, scope:
         scope.launch(Dispatchers.Main) {
             combine(link.conversation, visible) { c, v -> c to v }.collect { (c, v) -> step(c, v) }
         }
+        scope.launch(Dispatchers.Main) { link.events.collect(::schedNote) }
     }
 
     fun setVisible(v: Boolean) { visible.value = v }
+
+    /** A task's end note with the app away: a notification, as its Notify said (the bridge only sends what it wants told). */
+    private fun schedNote(m: ServerMessage) {
+        if (m !is ServerMessage.ItemAdded || visible.value || !prefs.behaviour.value.notify) return
+        val key = m.item.data.str("key") ?: return
+        if (!key.startsWith("sched_") || key == "sched_busy") return
+        val a = m.item.data.obj("args") ?: return
+        val id = a.str("id") ?: return
+        val st = key.removePrefix("sched_")
+        var body = ctx.getString(com.jotapeveloper.piremote.ui.settings.statusLabel(st))
+        a.str("line")?.takeIf { it.isNotBlank() }?.let { body += " · $it" }
+        if (body.length > 220) body = body.take(219).trimEnd() + "…"
+        Notices.show(ctx, Notices.schedId(id), Notices.sched(ctx, id, a.str("name") ?: ctx.getString(R.string.app_name), body))
+    }
 
     private fun openAsk(c: Conversation): Ask? =
         c.items.lastOrNull { it.kind == Kind.ASK }?.let(::Ask)?.takeIf { !it.closed }

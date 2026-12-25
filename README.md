@@ -111,6 +111,11 @@ components.
   coral warning before its name, and sending waits until it is back
   (commands still go, so the model can be changed). The model and provider
   pickers mark the ones that do not answer and ask before picking one.
+- With *Scheduled tasks* on in Functions (bridge 0.146 or later), the rail
+  lists tasks that run a prompt once, every few hours, daily, weekly or
+  monthly. Each task keeps its history with the result, the denied tools
+  (one tap allows them for that task) and a link to the session. When a run
+  ends with the app in the background, a notification opens the task.
 - Settings hold the model, reasoning, context, providers, instructions, the
   pi.dev package store, Functions and appearance (four theme families, light
   or dark, four fonts and the text size). The app speaks six languages

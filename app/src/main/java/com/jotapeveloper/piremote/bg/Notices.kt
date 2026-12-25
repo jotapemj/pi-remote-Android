@@ -131,6 +131,27 @@ object Notices {
             .setAutoCancel(true)
             .build()
 
+    /** Intent extra: the task its notification opens. */
+    const val EXTRA_SCHED = "sched"
+
+    /** A scheduled task ended with the app away: tapping opens the task (web: notifySched). */
+    fun sched(ctx: Context, id: String, name: String, text: String): Notification =
+        NotificationCompat.Builder(ctx, DONE)
+            .setSmallIcon(R.drawable.pi_cube_mask)
+            .setContentTitle(name)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(PendingIntent.getActivity(
+                ctx, id.hashCode(), Intent(ctx, MainActivity::class.java).putExtra(EXTRA_SCHED, id)
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            ))
+            .setAutoCancel(true)
+            .build()
+
+    /** One notification per task, so a second run replaces the first. */
+    fun schedId(id: String) = 1000 + (id.hashCode() and 0xFFFF)
+
     @Suppress("MissingPermission")          // checked by allowed()
     fun show(ctx: Context, id: Int, n: Notification) {
         if (allowed(ctx)) NotificationManagerCompat.from(ctx).notify(id, n)

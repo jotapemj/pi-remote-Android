@@ -273,7 +273,7 @@ internal fun Help(t: String) = Text(t, Modifier.padding(horizontal = 6.dp, verti
 internal fun Warn(t: String) = Text(t, Modifier.padding(6.dp), fontSize = 13.sp, color = Pi.colors.coral)
 
 @Composable
-internal fun Head(t: String) = Text(t, Modifier.padding(start = 6.dp, top = 4.dp, bottom = 8.dp), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Pi.colors.dim)
+internal fun Head(t: String, modifier: Modifier = Modifier) = Text(t, modifier.padding(start = 6.dp, top = 4.dp, bottom = 8.dp), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Pi.colors.dim)
 
 @Composable
 private fun GlobalRow(on: Boolean, pick: () -> Unit) = ChoiceRow(stringResource(R.string.ag_use_global), on) { if (!on) pick() }
@@ -310,25 +310,27 @@ private fun LevelChoice(levels: List<String>?, session: String?, current: String
 // --- fields (web: .mfield)
 
 @Composable
-internal fun Field(label: String, value: String, number: Boolean = false, readOnly: Boolean = false, lines: Int = 1, onChange: (String) -> Unit = {}) {
+internal fun Field(label: String, value: String, number: Boolean = false, readOnly: Boolean = false, lines: Int = 1, prose: Boolean = false,
+                   mono: Boolean = false, onChange: (String) -> Unit = {}) {
     val c = Pi.colors
     OutlinedTextField(value, onChange, Modifier.fillMaxWidth().padding(vertical = 5.dp), readOnly = readOnly, label = { Text(label) },
         singleLine = lines == 1, minLines = lines,
         keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
-        textStyle = if (lines > 1) MonoData.copy(fontSize = 13.sp, lineHeight = 19.sp, color = c.ink) else androidx.compose.material3.LocalTextStyle.current.copy(fontSize = 14.sp, color = if (readOnly) c.dim else c.ink),
+        textStyle = if ((lines > 1 && !prose) || mono) MonoData.copy(fontSize = 13.sp, lineHeight = 19.sp, color = c.ink) else androidx.compose.material3.LocalTextStyle.current.copy(fontSize = 14.sp, color = if (readOnly) c.dim else c.ink),
         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = c.amber, unfocusedBorderColor = c.rule, focusedLabelColor = c.amber,
             unfocusedLabelColor = c.dim, cursorColor = c.amber, focusedContainerColor = c.panel, unfocusedContainerColor = c.panel))
 }
 
 /** A menu row with field chrome, among the fields (web: .mfield.sel). */
 @Composable
-private fun FieldPick(label: String, value: String?, onClick: () -> Unit) {
+internal fun FieldPick(label: String, value: String?, mono: Boolean = false, onClick: () -> Unit) {
     val c = Pi.colors
     val shape = RoundedCornerShape(4.dp)
     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).heightIn(min = 56.dp).tapCard(shape, c.panel, label, onClick = onClick)
         .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, fontSize = 14.sp, color = c.ink)
-        value?.let { Text("  $it", Modifier.weight(1f), fontSize = 14.sp, color = c.faint, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        value?.let { Text("  $it", Modifier.weight(1f), style = if (mono) MonoData.copy(fontSize = 14.sp) else androidx.compose.material3.LocalTextStyle.current.copy(fontSize = 14.sp),
+            color = if (mono) c.ink else c.faint, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             ?: Box(Modifier.weight(1f))
         Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp), tint = c.faint)
     }

@@ -125,6 +125,7 @@ import androidx.compose.runtime.DisposableEffect
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -227,6 +228,12 @@ private fun HomeBody(app: AppContainer) {
     val voiceLoading by app.voice.loading.collectAsStateWithLifecycle()
     val look by app.prefs.look.collectAsStateWithLifecycle()
     var settings by remember { mutableStateOf(false) }
+    // a scheduled task's pages, opened from the rail or its notification
+    var schedOpen by remember { mutableStateOf<com.jotapeveloper.piremote.ui.settings.SchedPage?>(null) }
+    val openSched by app.openSched.collectAsStateWithLifecycle()
+    LaunchedEffect(openSched) {
+        openSched?.let { id -> schedOpen = com.jotapeveloper.piremote.ui.settings.SchedPage.Task(id); app.openSched.value = null }
+    }
     var pickFolder by remember { mutableStateOf<((String) -> Unit)?>(null) }
     val creds by app.credentials.current.collectAsStateWithLifecycle()
     val resolver = LocalContext.current.contentResolver
@@ -385,6 +392,10 @@ private fun HomeBody(app: AppContainer) {
         searchChats = { closeRail(); railSheet = RailSheet.SEARCH_CHATS },
         trash = { closeRail(); trash.reload(); railSheet = RailSheet.TRASH },
         worktrees = { worktreeRepo = it },
+        openTask = { id ->
+            schedOpen = if (id == null) com.jotapeveloper.piremote.ui.settings.SchedPage.Edit(home = true)
+                        else com.jotapeveloper.piremote.ui.settings.SchedPage.Task(id)
+        },
     )
     when (railSheet) {
         RailSheet.SEARCH -> SearchSheet(api, conv.state.home, railActs) { railSheet = RailSheet.NONE }
@@ -424,7 +435,7 @@ private fun HomeBody(app: AppContainer) {
             SentSheet(f, links, app.http) { sent = null }
         }
     }
-    if (settings) SettingsSheet(SettingsAccess(
+    if (settings || schedOpen != null) key(schedOpen) { SettingsSheet(SettingsAccess(
         conv.state, app.prefs, sendR, app.link::request, { confirm = it }, res::getString,
         pickFolder = { pickFolder = it }, logOut = logOut,
         requestLong = { t, f -> app.link.request(t, f, 180_000) },
@@ -432,7 +443,7 @@ private fun HomeBody(app: AppContainer) {
         imgUrl = creds?.let { cr -> { u: String ->
             cr.address.base.newBuilder().addPathSegments("api/img").addQueryParameter("token", cr.token).addQueryParameter("u", u).build().toString()
         } },
-    )) { settings = false }
+    ), start = schedOpen) { settings = false; schedOpen = null } }
     pickFolder?.let { onPick ->
         BrowseSheet(api, conv.state.home, app.link::request, app.link::send, { confirm = it }, res::getString, onPick = onPick) { pickFolder = null }
     }
@@ -584,6 +595,7 @@ private fun Header(conv: Conversation, view: LinkView, onLogOut: () -> Unit, onR
                 project.isEmpty() -> stringResource(R.string.no_project)
                 conv.state.incognito -> null
                 bareChat -> null                                   // the title already says "Chat"
+                conv.state.task -> stringResource(R.string.sched_feature)   // a task's session (web: state.task)
                 conv.state.chat -> stringResource(R.string.chat_kind)
                 else -> project
             }

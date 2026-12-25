@@ -63,6 +63,8 @@ import com.jotapeveloper.piremote.protocol.Project
 import com.jotapeveloper.piremote.protocol.arr
 import com.jotapeveloper.piremote.protocol.long
 import com.jotapeveloper.piremote.protocol.str
+import com.jotapeveloper.piremote.protocol.bool
+import androidx.compose.ui.draw.alpha
 import com.jotapeveloper.piremote.ui.chat.PiEase
 import com.jotapeveloper.piremote.ui.chat.pressable
 import com.jotapeveloper.piremote.ui.composer.Confirm
@@ -189,6 +191,8 @@ class RailActions(
     val searchChats: () -> Unit,
     val trash: () -> Unit,
     val worktrees: (String) -> Unit,
+    /** A scheduled task's sheet, or the editor for a new one (null). */
+    val openTask: (String?) -> Unit = {},
 ) {
     /** Another conversation relaunches pi: a running turn is cut, so it asks first. */
     private fun guard(go: () -> Unit) {
@@ -263,6 +267,12 @@ fun RailContent(state: BridgeState, model: RailModel, api: BridgeApi?, open: Boo
                     SessionRow(s, whenText(s.mtime), indent = false, act, current = s.path == state.sessionFile)
                 }
                 if (model.chats.size > 5) item("ca") { SeeAll(act.searchChats) }
+            }
+            // scheduled tasks, between chats and projects (web: #schedHead)
+            if (state.schedOn) {
+                item("hs") { Head(stringResource(R.string.sched_head)) }
+                item("sn") { NewRow(stringResource(R.string.sched_new), Modifier.padding(start = 12.dp)) { act.close(); act.openTask(null) } }
+                items(state.schedules, key = { "s:" + it.str("id") }) { t -> TaskRow(t, state, act) }
             }
             if (projects.isNotEmpty()) item("hp") { Head(stringResource(R.string.rail_projects)) }
             for (p in projects) {
@@ -371,6 +381,51 @@ private fun ProjectGroup(p: Project, state: BridgeState, model: RailModel, api: 
                     else -> for (s in list) SessionRow(s, whenText(s.mtime), indent = true, act, current = s.path == state.sessionFile)
                 }
             }
+        }
+    }
+}
+
+/** Create, first and in amber (web: .sess.new). */
+@Composable
+private fun NewRow(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val c = Pi.colors
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).pressable(label, onClick).then(modifier).padding(end = 12.dp, top = 9.dp, bottom = 9.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_add), null, Modifier.size(15.dp), tint = c.amber)
+        Text(label.replaceFirstChar { it.titlecase() }, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.amber)
+    }
+}
+
+/** A task: tap opens its sheet, long press runs, pauses or deletes it (web: schedMenu). */
+@Composable
+private fun TaskRow(t: kotlinx.serialization.json.JsonObject, state: BridgeState, act: RailActions) {
+    val c = Pi.colors
+    val id = t.str("id").orEmpty()
+    val name = t.str("name").orEmpty()
+    val on = t.bool("enabled")
+    RowWithMenu(
+        onClick = { act.close(); act.openTask(id) },
+        label = name,
+        menu = listOf(
+            MenuEntry(R.drawable.ic_play_o, stringResource(R.string.sched_run_now)) { act.send(com.jotapeveloper.piremote.ui.settings.msg("sched_run", "id" to id)) },
+            MenuEntry(if (on) R.drawable.ic_pause else R.drawable.ic_play, stringResource(if (on) R.string.sched_pause else R.string.sched_resume)) {
+                act.send(com.jotapeveloper.piremote.ui.settings.msg("sched_enable", "id" to id, "on" to !on))
+            },
+            MenuEntry(R.drawable.ic_remove, stringResource(R.string.ag_delete_lbl), bad = true) {
+                act.confirm(Confirm(act.strings(R.string.sched_del_q), name, act.strings(R.string.ag_delete_lbl), bad = true,
+                    onOk = { act.send(com.jotapeveloper.piremote.ui.settings.msg("sched_delete", "id" to id)) }))
+            },
+        ),
+        modifier = Modifier.clip(RoundedCornerShape(10.dp)).padding(start = 12.dp, end = 12.dp, top = 9.dp, bottom = 9.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_sched), null, Modifier.size(17.dp), tint = c.faint)
+        // paused: dimmed (web: .sched.paused)
+        Column(Modifier.weight(1f).alpha(if (on) 1f else 0.55f)) {
+            MarqueeText(name, style = LocalTextStyle.current.copy(fontSize = 12.sp, lineHeight = 16.sp), color = c.dim)
+            MarqueeText(com.jotapeveloper.piremote.ui.settings.schedHint(state, t), Modifier.padding(top = 2.dp),
+                MonoData.copy(fontSize = 11.sp, lineHeight = 15.sp), c.faint)
         }
     }
 }

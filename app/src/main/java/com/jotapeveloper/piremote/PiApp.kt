@@ -33,6 +33,8 @@ class AppContainer(app: Application) {
     val link = BridgeLink(http, scope)
     val pairing = PairingClient(http)
     val turns = TurnWatcher(app, link, scope, prefs)
+    /** A task to show, from its notification (MainActivity); the screen takes it and clears it. */
+    val openSched = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     val voice = com.jotapeveloper.piremote.voice.Voice(app, http, prefs, credentials.current, scope)
 }
 

@@ -1,5 +1,10 @@
 {
  "en": {
+  "sched_ok": "⏱ {name} done. {line}",
+  "sched_error": "⏱ {name} failed. {line}",
+  "sched_timeout": "⏱ {name} hit the time limit.",
+  "sched_model_down": "⏱ {name} could not run: the model does not respond.",
+  "sched_busy": "A task is already running.",
   "pi_stdin": "pi is not accepting input: {err}",
   "pi_exited": "pi exited. reopen the project.",
   "not_folder": "not a folder: {path}",
@@ -24,7 +29,6 @@
   "bg_expired": "task #{id} {label}: watch time over ({n} events)",
   "bg_noisy": "task #{id} {label}: stopped, too many events",
   "bg_killed": "task #{id} {label}: stopped",
-  "del_ok": "conversation sent to trash",
   "del_in_use": "that session is open right now",
   "del_missing": "that session is not there any more",
   "del_outside": "that file is not one of pi's sessions",
@@ -34,6 +38,11 @@
   "dropped_ask": "{n} approval request was dropped: that pi is gone"
  },
  "es": {
+  "sched_ok": "⏱ {name} hecha. {line}",
+  "sched_error": "⏱ {name} falló. {line}",
+  "sched_timeout": "⏱ {name} llegó al tope de tiempo.",
+  "sched_model_down": "⏱ {name} no se pudo hacer: el modelo no responde.",
+  "sched_busy": "Ya hay una tarea en marcha.",
   "pi_stdin": "pi no acepta entrada: {err}",
   "pi_exited": "pi ha salido. vuelve a abrir el proyecto.",
   "not_folder": "no es una carpeta: {path}",
@@ -58,7 +67,6 @@
   "bg_expired": "tarea #{id} {label}: vigilancia agotada ({n} eventos)",
   "bg_noisy": "tarea #{id} {label}: parada, demasiados eventos",
   "bg_killed": "tarea #{id} {label}: parada",
-  "del_ok": "conversación enviada a la papelera",
   "del_in_use": "esa sesión está abierta ahora mismo",
   "del_missing": "esa sesión ya no está",
   "del_outside": "ese fichero no es una sesión de pi",
@@ -68,6 +76,11 @@
   "dropped_ask": "{n} petición de permiso descartada: ese pi ya no existe"
  },
  "de": {
+  "sched_ok": "⏱ {name} erledigt. {line}",
+  "sched_error": "⏱ {name} fehlgeschlagen. {line}",
+  "sched_timeout": "⏱ {name} hat das Zeitlimit erreicht.",
+  "sched_model_down": "⏱ {name} konnte nicht laufen: das Modell antwortet nicht.",
+  "sched_busy": "Es läuft bereits eine Aufgabe.",
   "pi_stdin": "pi akzeptiert keine Eingabe: {err}",
   "pi_exited": "pi wurde beendet. Projekt erneut öffnen.",
   "not_folder": "kein Ordner: {path}",
@@ -92,7 +105,6 @@
   "bg_expired": "Aufgabe #{id} {label}: Überwachungszeit abgelaufen ({n} Ereignisse)",
   "bg_noisy": "Aufgabe #{id} {label}: gestoppt, zu viele Ereignisse",
   "bg_killed": "Aufgabe #{id} {label}: gestoppt",
-  "del_ok": "Unterhaltung in den Papierkorb verschoben",
   "del_in_use": "Diese Sitzung ist gerade geöffnet",
   "del_missing": "Diese Sitzung existiert nicht mehr",
   "del_outside": "Diese Datei ist keine pi-Sitzung",
@@ -102,6 +114,11 @@
   "dropped_ask": "{n} Freigabeanfrage verworfen: dieser pi ist weg"
  },
  "fr": {
+  "sched_ok": "⏱ {name} faite. {line}",
+  "sched_error": "⏱ {name} a échoué. {line}",
+  "sched_timeout": "⏱ {name} a dépassé le délai.",
+  "sched_model_down": "⏱ {name} n’a pas pu s’exécuter : le modèle ne répond pas.",
+  "sched_busy": "Une tâche est déjà en cours.",
   "pi_stdin": "pi n'accepte plus l'entrée : {err}",
   "pi_exited": "pi s'est arrété. Rouvrir le projet.",
   "not_folder": "pas un dossier : {path}",
@@ -126,7 +143,6 @@
   "bg_expired": "tâche n°{id} {label} : surveillance écoulée ({n} événements)",
   "bg_noisy": "tâche n°{id} {label} : arrêtée, trop d’événements",
   "bg_killed": "tâche n°{id} {label} : arrêtée",
-  "del_ok": "conversation envoyée à la corbeille",
   "del_in_use": "cette session est ouverte",
   "del_missing": "cette session n'existe plus",
   "del_outside": "ce fichier n'est pas une session pi",
@@ -136,6 +152,11 @@
   "dropped_ask": "{n} demande(s) d'autorisation abandonnée(s) : ce pi n'existe plus"
  },
  "pt": {
+  "sched_ok": "⏱ {name} feita. {line}",
+  "sched_error": "⏱ {name} falhou. {line}",
+  "sched_timeout": "⏱ {name} esgotou o tempo.",
+  "sched_model_down": "⏱ {name} não pôde correr: o modelo não responde.",
+  "sched_busy": "Já há uma tarefa em curso.",
   "pi_stdin": "o pi já não aceita entrada: {err}",
   "pi_exited": "o pi terminou. Reabra o projeto.",
   "not_folder": "não é uma pasta: {path}",
@@ -160,7 +181,6 @@
   "bg_expired": "tarefa #{id} {label}: vigilância esgotada ({n} eventos)",
   "bg_noisy": "tarefa #{id} {label}: parada, demasiados eventos",
   "bg_killed": "tarefa #{id} {label}: parada",
-  "del_ok": "conversa enviada para o lixo",
   "del_in_use": "esta sessão está aberta",
   "del_missing": "esta sessão já não existe",
   "del_outside": "este ficheiro não é uma sessão do pi",
@@ -170,6 +190,11 @@
   "dropped_ask": "{n} pedido(s) de permissão descartado(s): esse pi já não existe"
  },
  "zh": {
+  "sched_ok": "⏱ {name} 已完成。{line}",
+  "sched_error": "⏱ {name} 失败。{line}",
+  "sched_timeout": "⏱ {name} 超时。",
+  "sched_model_down": "⏱ {name} 无法运行：模型无响应。",
+  "sched_busy": "已有任务在运行。",
   "pi_stdin": "pi 不接受输入：{err}",
   "pi_exited": "pi 已退出。重新打开项目。",
   "not_folder": "不是文件夹：{path}",
@@ -194,7 +219,6 @@
   "bg_expired": "任务 #{id} {label}：监视时间已到（{n} 个事件）",
   "bg_noisy": "任务 #{id} {label}：已停止，事件过多",
   "bg_killed": "任务 #{id} {label}：已停止",
-  "del_ok": "会话已移入回收站",
   "del_in_use": "此会话正在打开",
   "del_missing": "此会话已不存在",
   "del_outside": "此文件不是 pi 会话",

@@ -40,6 +40,19 @@ data class BridgeState(val raw: JsonObject = JsonObject(emptyMap())) {
     /** The model in use does not answer: sending waits (a /command still goes). */
     val modelDown: Boolean get() = providerDown(modelProvider)
 
+    /** Scheduled tasks switched on in Functions (bridge 0.145). */
+    val schedOn: Boolean get() = raw.bool("schedOn")
+    /** The task rows, soonest first, each with its last few runs. */
+    val schedules: List<JsonObject> get() = raw.arr("schedules")?.mapNotNull { it as? JsonObject }.orEmpty()
+    /** Id of the task running now, or null. */
+    val schedRun: String? get() = raw.str("schedRun")
+    /** Folder of the isolated tasks' sessions. */
+    val taskDir: String get() = raw.str("taskDir") ?: ""
+    /** The open session is a task's (opened from its run). */
+    val task: Boolean get() = raw.bool("task")
+    /** The editor's read only preset: allow rules ({tool, pattern, ro}). */
+    val schedReadOnly: List<JsonObject> get() = raw.arr("schedReadOnly")?.mapNotNull { it as? JsonObject }.orEmpty()
+
     /** Waiting for the stop summary: the send button shows a ring. */
     val summarizing: Boolean get() = raw.bool("summarizing")
 
