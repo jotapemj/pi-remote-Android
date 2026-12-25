@@ -205,7 +205,7 @@ fun AgentPages(p: AgentPage, a: SettingsAccess, cache: AgentCache, forms: AgentF
             PickRow(R.drawable.ic_package, stringResource(R.string.rs_resources), chevron = true) { go(AgentPage.Res("global")) }
             PickRow(R.drawable.ic_read, stringResource(R.string.ag_instructions), chevron = true) { go(AgentPage.Instr("global")) }
         }
-        AgentPage.ModelList -> ModelChoice(cache.models, selected = { it.str("provider") == s.str("modelProvider") && it.str("id") == s.str("modelId") }) { m ->
+        AgentPage.ModelList -> ModelChoice(a, cache.models, selected = { it.str("provider") == s.str("modelProvider") && it.str("id") == s.str("modelId") }) { m ->
             a.send(msg("set_model", "provider" to m.str("provider"), "modelId" to m.str("id")))
         }
         AgentPage.DefThink -> LevelChoice(cache.levels, s.str("thinking"), cache.defThink.orEmpty(), help = true) { l ->
@@ -223,7 +223,7 @@ fun AgentPages(p: AgentPage, a: SettingsAccess, cache: AgentCache, forms: AgentF
         AgentPage.ProjModel -> {
             val d = forms.proj ?: return
             GlobalRow(d.model == null) { forms.proj = d.copy(provider = null, model = null); back() }
-            ModelChoice(cache.models, selected = { it.str("provider") == d.provider && it.str("id") == d.model }) { m ->
+            ModelChoice(a, cache.models, selected = { it.str("provider") == d.provider && it.str("id") == d.model }) { m ->
                 forms.proj = d.copy(provider = m.str("provider"), model = m.str("id")); back()
             }
         }
@@ -237,7 +237,7 @@ fun AgentPages(p: AgentPage, a: SettingsAccess, cache: AgentCache, forms: AgentF
                 val base = pv.str("baseUrl").orEmpty()
                 val ms = pv.strList("models")
                 PickRow(null, pv.str("id").orEmpty(), hint = base + if (ms.isNotEmpty()) "  ·  " + ms.joinToString(", ") else "", chevron = true,
-                    tint = if (base.isEmpty()) Pi.colors.faint else null) {
+                    tint = if (base.isEmpty()) Pi.colors.faint else null, down = a.state.providerDown(pv.str("id"))) {
                     forms.provApi = pv.str("api") ?: "openai-completions"; go(AgentPage.ProvEdit(pv.str("id")))
                 }
             } ?: Loading()
@@ -258,7 +258,7 @@ fun AgentPages(p: AgentPage, a: SettingsAccess, cache: AgentCache, forms: AgentF
         is AgentPage.Readme -> ReadmePage(a, p.pkg)
         AgentPage.ProvPick -> cache.providers?.forEach { pv ->
             val id = pv.str("id").orEmpty()
-            ChoiceRow(id, id == forms.addProvider) { forms.addProvider = id; back() }
+            ChoiceRow(id, id == forms.addProvider, down = a.state.providerDown(id)) { forms.addProvider = id; back() }
         } ?: Loading()
     }
 }
@@ -279,18 +279,20 @@ internal fun Head(t: String) = Text(t, Modifier.padding(start = 6.dp, top = 4.dp
 private fun GlobalRow(on: Boolean, pick: () -> Unit) = ChoiceRow(stringResource(R.string.ag_use_global), on) { if (!on) pick() }
 
 @Composable
-private fun ModelChoice(models: List<JsonObject>?, selected: (JsonObject) -> Boolean, pick: (JsonObject) -> Unit) {
+private fun ModelChoice(a: SettingsAccess, models: List<JsonObject>?, selected: (JsonObject) -> Boolean, pick: (JsonObject) -> Unit) {
     val c = Pi.colors
     models ?: return Loading()
     models.forEach { m ->
         val on = selected(m)
-        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(10.dp)).pressable { if (!on) pick(m) }.padding(horizontal = 6.dp),
+        val name = m.str("name") ?: m.str("id").orEmpty()
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(10.dp)).pressable { if (!on) a.modelGuard(m.str("provider"), name) { pick(m) } }.padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(Modifier.size(22.dp)) { if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(22.dp), tint = c.amber) }
             Column(Modifier.weight(1f)) {
-                Text(m.str("name") ?: m.str("id").orEmpty(), fontSize = 14.sp, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(name, fontSize = 14.sp, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 m.long("contextWindow")?.let { Text(kilo(it.toInt()) + " ctx", style = MonoData.copy(fontSize = 13.sp), color = c.faint) }
             }
+            if (a.state.providerDown(m.str("provider"))) DownDot()
         }
     }
 }
@@ -644,6 +646,7 @@ private fun ModelsPage(a: SettingsAccess, cache: AgentCache, forms: AgentForms, 
                 Text(name, fontSize = 14.sp, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 m.long("contextWindow")?.let { Text(kilo(it.toInt()) + " ctx", style = MonoData.copy(fontSize = 13.sp), color = c.faint) }
             }
+            if (a.state.providerDown(m.str("provider"))) DownDot()
             Box(Modifier.clip(CircleShape).pressable(stringResource(R.string.ag_edit_model)) {
                 forms.modelThinking = null; forms.thinkStaged = null; go(AgentPage.ModelEdit(m))
             }.padding(10.dp)) { Icon(painterResource(R.drawable.ic_pen), null, Modifier.size(20.dp), tint = c.dim) }

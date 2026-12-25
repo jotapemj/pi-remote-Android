@@ -161,6 +161,7 @@ class BridgeLinkTest {
         wait { link.status.first { it == LinkStatus.Up } }
         link.checkAlive()
         assertEquals("""{"type":"ping"}""", received.poll(2, TimeUnit.SECONDS))
+        assertEquals("""{"type":"health_check"}""", received.poll(2, TimeUnit.SECONDS), "the model is probed again too")
         Thread.sleep(600)                                   // past pongWaitMs
         assertEquals(1, server.requestCount, "a pong keeps the socket")
         assertEquals(LinkStatus.Up, link.status.value)

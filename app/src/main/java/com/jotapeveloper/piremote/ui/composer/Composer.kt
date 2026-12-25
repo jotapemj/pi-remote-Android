@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -131,6 +133,9 @@ class ComposerModel(
     /** Set by the screen: where uploads go (null before login). */
     var uploads: (() -> Uploads?)? = null
 
+    /** Set by the screen: the model in use does not answer, or the link is gone (web: modelDown). */
+    var down: () -> Boolean = { false }
+
     /** Something over the field (the rail closing): its animations wait to be seen. */
     var covered: () -> Boolean = { false }
 
@@ -192,6 +197,8 @@ class ComposerModel(
         }
         // uploads go when picked; until they finish, nothing is sent (the key is dimmed)
         if (att.any { it.busy }) return false
+        // the model does not answer: nothing goes, the text stays (a /command still does)
+        if (down()) return false
         val images = att.mapNotNull { it.image }
         val files = att.filter { it.image == null }.mapNotNull { it.key }
         val imageFiles = att.filter { it.image != null }.mapNotNull { it.key }
@@ -297,7 +304,7 @@ fun ComposerFeed(model: ComposerModel, events: SharedFlow<ServerMessage>) {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, modifier: Modifier = Modifier) {
+fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, modifier: Modifier = Modifier, linkOk: Boolean = true) {
     val c = Pi.colors
     val context = LocalContext.current
     val s = conv.state
@@ -306,6 +313,8 @@ fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, mod
     val has = conv.cwd.isNotEmpty()
     val enabled = conv.ready && has && !readOnly
     val typed = model.field.text.isNotBlank() || model.attachments.isNotEmpty()
+    // the model does not answer, or no link: send is off (web: .send.mdown)
+    val down = has && (s.modelDown || !linkOk)
     var menu by remember { mutableStateOf(false) }
     val menuShut = remember { longArrayOf(0L) }       // when the + menu last closed
     val pick = rememberPickers(model, onMacros)
@@ -438,7 +447,7 @@ fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, mod
                 PlusMenu(menu, { menu = false; menuShut[0] = android.os.SystemClock.uptimeMillis() }, pick)
             }
             // uploads running: grey, arrow, no tap (web: .send.upwait; stop still works)
-            val uploading = (btn == Btn.GO || btn == Btn.CONFIRM) && model.attachments.any { it.busy }
+            val uploading = (btn == Btn.GO || btn == Btn.CONFIRM) && model.attachments.any { it.busy } || btn == Btn.GO && down
             SendKey(btn, uploading, Modifier.padding(end = 9.dp)) {
                 when (btn) {
                     Btn.GO, Btn.CONFIRM -> model.submit()
@@ -447,7 +456,7 @@ fun Composer(conv: Conversation, model: ComposerModel, onMacros: () -> Unit, mod
                 }
             }
         }
-        Meta(conv)
+        Meta(conv, down)
     }
 }
 
@@ -513,7 +522,7 @@ private fun Ring(color: androidx.compose.ui.graphics.Color) {
 
 /** "Global:  model  ·  thinking  ·  2 queued", small and to the right (web: .cmeta). */
 @Composable
-private fun Meta(conv: Conversation) {
+private fun Meta(conv: Conversation, down: Boolean) {
     val c = Pi.colors
     val s = conv.state
     if (conv.cwd.isEmpty()) {
@@ -526,11 +535,18 @@ private fun Meta(conv: Conversation) {
         add(s.thinking ?: "-")
         if (s.followUps > 0) add("${s.followUps} " + stringResource(R.string.composer_queued))
     }
-    Text(
-        parts.joinToString("  ·  "), Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 5.dp),
-        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 14.sp), color = c.faint,
-        maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End,
-    )
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 5.dp), horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically) {
+        // not answering: a coral warning before the line, gone once it is back (web: .cmw)
+        AnimatedVisibility(down, enter = fadeIn(tween(180)), exit = fadeOut(tween(180))) {
+            Icon(painterResource(R.drawable.ic_warn), stringResource(R.string.model_down_a), Modifier.padding(end = 4.dp).size(12.dp), tint = c.coral)
+        }
+        Text(
+            parts.joinToString("  ·  "), Modifier.weight(1f, fill = false),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 14.sp), color = c.faint,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End,
+        )
+    }
 }
 
 

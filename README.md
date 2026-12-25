@@ -107,6 +107,10 @@ components.
   client.
 - The task sheet, the git changes list with diffs and the project file
   browser (text, image and PDF viewers) cover background work and files.
+- With bridge 0.144 or later, a model whose server does not answer shows a
+  coral warning before its name, and sending waits until it is back
+  (commands still go, so the model can be changed). The model and provider
+  pickers mark the ones that do not answer and ask before picking one.
 - Settings hold the model, reasoning, context, providers, instructions, the
   pi.dev package store, Functions and appearance (four theme families, light
   or dark, four fonts and the text size). The app speaks six languages

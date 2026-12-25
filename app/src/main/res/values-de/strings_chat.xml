@@ -88,4 +88,8 @@
     <string name="svg_copy_title">SVG kopieren</string>
     <string name="svg_copy_code">SVG-Code</string>
     <string name="svg_copy_image">Gerendertes Bild</string>
+    <string name="model_down_q">Das Modell antwortet nicht</string>
+    <string name="model_down_b">%1$s antwortet gerade nicht. Trotzdem verwenden?</string>
+    <string name="model_down_ok">Trotzdem verwenden</string>
+    <string name="model_down_a">Antwortet nicht</string>
 </resources>

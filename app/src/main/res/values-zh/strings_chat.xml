@@ -88,4 +88,8 @@
     <string name="svg_copy_title">复制 SVG</string>
     <string name="svg_copy_code">SVG 代码</string>
     <string name="svg_copy_image">渲染图像</string>
+    <string name="model_down_q">模型无响应</string>
+    <string name="model_down_b">%1$s 当前无响应。仍要使用吗？</string>
+    <string name="model_down_ok">仍然使用</string>
+    <string name="model_down_a">无响应</string>
 </resources>

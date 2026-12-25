@@ -2,6 +2,8 @@ package com.jotapeveloper.piremote.protocol
 
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 
 /**
  * The bridge `state` object. Raw JSON kept whole (it grows every release);
@@ -28,6 +30,15 @@ data class BridgeState(val raw: JsonObject = JsonObject(emptyMap())) {
     val suggesting: Boolean get() = raw.bool("suggesting")
     /** A running `subagent` tool, for the second readout line. */
     val sub: Subagent? get() = raw.obj("sub")?.let(::Subagent)
+
+    /** Provider of the model in use. */
+    val modelProvider: String? get() = raw.str("modelProvider")
+
+    /** A provider the bridge's probe found down (`state.health[id] == false`); unknown counts as up. */
+    fun providerDown(id: String?): Boolean = id != null && (raw.obj("health")?.get(id) as? JsonPrimitive)?.booleanOrNull == false
+
+    /** The model in use does not answer: sending waits (a /command still goes). */
+    val modelDown: Boolean get() = providerDown(modelProvider)
 
     /** Waiting for the stop summary: the send button shows a ring. */
     val summarizing: Boolean get() = raw.bool("summarizing")

@@ -126,6 +126,8 @@ class BridgeLink(
             if (address == null || _status.value == LinkStatus.Rejected) return@launch
             val s = ws ?: return@launch relink()
             if (!s.send(PING)) return@launch relink()
+            // back in front: the bridge re-probes the model now, not in 15 s
+            s.send(HEALTH)
             pongJob?.cancel()
             pongJob = scope.launch {
                 delay(timing.pongWaitMs)
@@ -260,6 +262,7 @@ class BridgeLink(
 
     companion object {
         private const val PING = """{"type":"ping"}"""
+        private const val HEALTH = """{"type":"health_check"}"""
 
         fun command(type: String, fields: Map<String, Any?>): JsonObject =
             JsonObject(mapOf("type" to JsonPrimitive(type)) + fields.mapValues { (_, v) -> toJson(v) })

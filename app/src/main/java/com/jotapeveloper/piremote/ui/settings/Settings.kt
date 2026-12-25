@@ -67,6 +67,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -313,7 +315,7 @@ private fun MenuSheet(state: androidx.compose.material3.SheetState, onDismiss: (
 @Composable
 internal fun PickRow(
     icon: Int?, label: String, value: String? = null, chevron: Boolean = false, hint: String? = null,
-    tint: Color? = null, check: Boolean = false, end: Int? = null, onClick: () -> Unit,
+    tint: Color? = null, check: Boolean = false, end: Int? = null, down: Boolean = false, onClick: () -> Unit,
 ) {
     val c = Pi.colors
     val shape = RoundedCornerShape(12.dp)
@@ -329,6 +331,7 @@ internal fun PickRow(
             }
             hint?.let { MarqueeText(it, Modifier.padding(top = 3.dp), MonoData.copy(fontSize = 12.sp, lineHeight = 17.sp), c.faint) }
         }
+        if (down) DownDot()
         if (end != null) Icon(painterResource(end), null, Modifier.size(18.dp), tint = c.faint)
         else if (chevron) Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp), tint = c.faint)
     }
@@ -336,7 +339,7 @@ internal fun PickRow(
 
 /** A row with a check in front when it's the current choice (web: ttsRow, language). */
 @Composable
-internal fun ChoiceRow(label: String, on: Boolean, onClick: () -> Unit) {
+internal fun ChoiceRow(label: String, on: Boolean, down: Boolean = false, onClick: () -> Unit) {
     val c = Pi.colors
     Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).tapCard(RoundedCornerShape(10.dp), Color.Transparent, label, border = false, onClick = onClick)
         .padding(horizontal = 6.dp),
@@ -348,8 +351,23 @@ internal fun ChoiceRow(label: String, on: Boolean, onClick: () -> Unit) {
                 Icon(painterResource(R.drawable.ic_check), null, Modifier.size(22.dp), tint = c.amber)
             }
         }
-        Text(label, fontSize = 14.sp, color = c.ink)
+        Text(label, Modifier.weight(1f), fontSize = 14.sp, color = c.ink)
+        if (down) DownDot()
     }
+}
+
+/** A provider that does not answer: a still coral dot (web: .hdot, never pulses). */
+@Composable
+internal fun DownDot() {
+    val label = stringResource(R.string.model_down_a)
+    Box(Modifier.padding(start = 10.dp).size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Pi.colors.coral)
+        .semantics { contentDescription = label })
+}
+
+/** Picking a model whose provider does not answer asks first (web: modelGuard). */
+internal fun SettingsAccess.modelGuard(provider: String?, name: String, go: () -> Unit) {
+    if (!state.providerDown(provider)) return go()
+    confirm(Confirm(strings(R.string.model_down_q), strings(R.string.model_down_b).format(name), strings(R.string.model_down_ok), onOk = go))
 }
 
 @Composable

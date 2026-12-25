@@ -276,6 +276,7 @@ private fun HomeBody(app: AppContainer) {
     val res = LocalContext.current.resources
     val convNow by rememberUpdatedState(conv)
     val linked by rememberUpdatedState(view is LinkView.Fine)
+    composer.down = { app.link.conversation.value.state.modelDown || !linked }
     // an incognito chat with messages: every way out asks first, in one place (web: the socket's send)
     val leavingIncog: () -> Boolean = {
         val cv = app.link.conversation.value
@@ -501,7 +502,7 @@ private fun HomeBody(app: AppContainer) {
         ) {
             if (!conv.state.chat) BgLine(bg) { bgList = true }
             ReadoutBar(conv.state, readout, appLang(), now, shown = barShown && conv.ready)
-            Composer(conv, composer, { macros.show(app.link::send) }, Modifier.weight(1f, fill = false))
+            Composer(conv, composer, { macros.show(app.link::send) }, Modifier.weight(1f, fill = false), linkOk = view is LinkView.Fine)
         }
     }
     }
